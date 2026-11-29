@@ -55,13 +55,35 @@ for (const [name, info] of Object.entries(manifest.characters)) {
 
 if (!/^#[0-9A-F]{6}$/.test(manifest.self?.ring ?? '')) errors.push('self.ring: 要写成 #RRGGBB 大写');
 
+// 凸多边形：每个顶点是 [x, y]；沿顶点走一圈，每次都往同一边拐，而且正好绕一圈。
+function convex(poly) {
+  const n = poly.length;
+  if (n < 3 || poly.some((p) => !Array.isArray(p) || p.length !== 2)) return false;
+  let side = 0;
+  let total = 0;
+  for (let i = 0; i < n; i++) {
+    const [[ax, ay], [bx, by], [cx, cy]] = [poly[i], poly[(i + 1) % n], poly[(i + 2) % n]];
+    const cross = (bx - ax) * (cy - by) - (by - ay) * (cx - bx);
+    if (cross === 0 || (side && Math.sign(cross) !== side)) return false;
+    side = Math.sign(cross);
+    total += Math.atan2(cross, (bx - ax) * (cx - bx) + (by - ay) * (cy - by));
+  }
+  return Math.abs(Math.abs(total) - 2 * Math.PI) < 1e-6;
+}
+
 for (const [name, scene] of Object.entries(manifest.campus.scenes)) {
   if (scene) image(`campus.scenes.${name}`, scene.image);
 }
 for (const [name, loc] of Object.entries(manifest.campus.locations)) {
-  const nums = [...loc.labelAt, ...(loc.area ?? [])];
+  const nums = [...loc.labelAt, ...(loc.area ?? []), ...(loc.polygons ?? []).flat(2)];
   if (nums.some((n) => typeof n !== 'number' || n < 0 || n > 1)) {
     errors.push(`campus.locations.${name}: 坐标要在 0–1 之间`);
+  }
+  if (!loc.area === !loc.polygons) errors.push(`campus.locations.${name}: area 和 polygons 要有且只有一个`);
+  if (loc.area && loc.area.length !== 4) errors.push(`campus.locations.${name}: area 要写成 [x, y, 宽, 高]`);
+  if (loc.polygons?.length === 0) errors.push(`campus.locations.${name}: polygons 不能是空的`);
+  for (const [i, poly] of (loc.polygons ?? []).entries()) {
+    if (!convex(poly)) errors.push(`campus.locations.${name}.polygons[${i}]: 要是凸多边形（至少三个 [x, y] 顶点，首尾不重复）`);
   }
 }
 
