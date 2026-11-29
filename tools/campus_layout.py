@@ -6,6 +6,8 @@
 平面坐标 (u, v) 是校园所在的正方形，0–L。u 往屏幕右下走，v 往屏幕左下走，
 (0, 0) 在屏幕最上方。为了让画面铺满 16:10，菱形比画面大，左右两角和上下边会被裁掉，
 裁掉的部分是校外的马路和树，只做点缀。
+
+这里画的是最初的布局。宿舍楼、公告栏和小卖部现在的位置，是 tools/campus_dorm.py 在定稿插画上改出来的。
 """
 import json
 import math
@@ -147,14 +149,6 @@ def layout():
         "blocks": [(ellipse(u - 0.05, v, 0.05, 0.05), 4), (ellipse(u + 0.05, v - 0.01, 0.04, 0.04), 3)],
         "areas": [rect(u - 0.05, v + 0.06, 0.11, 0.035)],
         "reserved": True,
-    }
-
-    # 校门 + 公告栏：不放人。
-    u, v = at(0.0, 1.78)
-    items["gate"] = {
-        "label": "校门 · 公告栏",
-        "blocks": [(rect(u - 0.05, v - 0.01, 0.02, 0.02), 4), (rect(u + 0.03, v - 0.01, 0.02, 0.02), 4), (rect(u - 0.05, v - 0.01, 0.10, 0.02), 1, 4)],
-        "areas": [],
     }
 
     # 小卖部：一层小店，带遮阳棚，在主路旁。预留。
@@ -341,14 +335,13 @@ COLORS = {  # (屋顶, 墙)
     "library": ("#E3D9C3", "#F2ECDF"),
     "theatre": ("#CDB78A", "#E8DCBF"),
     "shop": ("#E26D6D", "#FBE5E5"),
-    "gate": ("#8C6E54", "#B89A7E"),
     "playground": ("#B9B2A6", "#D6D0C6"),
 }
 GROUND = {"plaza": "#EFE6CF", "playground": "#D66A4A", "basketball": "#E59650"}
 
 
 def paths():
-    """步道：校门过桥到广场，广场连到各处。"""
+    """步道：主路过桥到广场，广场连到各处。"""
     return [
         [at(0.0, 1.74), at(0.0, 1.36), at(-0.03, 1.02)],  # 主路（过河处是桥）
         [at(-0.15, 0.88), at(-0.40, 0.98)],  # 广场 -> 小学部
@@ -468,7 +461,7 @@ PROMPT = (
     "- 河南边左侧浅色的椭圆形建筑是图书馆，参考新加坡 The Star Vista：有机的流线型外形，一层层退台上种满绿植，中间是一个露天的半圆形阶梯剧场。\n"
     "- 河南边右侧是剧院，参考新加坡滨海艺术中心（Esplanade）：两个低矮的半球形玻璃圆顶，圆顶表面覆盖着由许多小三角形铝制遮阳板拼成的整齐格纹，颜色是浅金属银灰色，表面是光滑的曲面，不是尖刺，也不是刺球；圆顶在河边，前面有临水的台阶广场。\n"
     "- 剧院旁边红色屋顶的小房子是小卖部，一层，门口有条纹遮阳棚和几张小桌子。\n"
-    "- 最下方中间是学校的大门，两根门柱，旁边有一块公告栏。浅色的线是校园里的步道，深绿色的小圆点是一棵棵树，校门左边灰色的是停车场，停着几辆小汽车。河两岸有浅色的步道和栏杆。\n"
+    "- 浅色的线是校园里的步道，深绿色的小圆点是一棵棵树，左下方灰色的是停车场，停着几辆小汽车。河两岸有浅色的步道和栏杆。\n"
     "- 四个角上灰色的部分是校外的马路，路上有几辆小汽车和公交车，路边有行道树。\n"
     "画面里没有任何人物，没有任何文字、字母、数字和图标标记。"
 )
@@ -504,26 +497,29 @@ def render(seeds):
 
 # ---------------------------------------------------------------- 定稿插画上的实测坐标
 
-FINAL = "sources/raw/campus-flat-7-r45.png"  # 定稿的白天插画（种子 7，精修 0.45）
+FINAL = "sources/raw/campus-flat-7-r45.png"  # 加宿舍楼之前的白天定稿（种子 7，精修 0.45），campus_dorm.py 在它上面改
 
 # 在定稿插画上实测、校准过的位置（像素，画面 1664×1040）。模型没有完全照草图画，所以以这里为准。
-# labelAt 是名字标签的中心点；areas 是放头像的框 [x, y, 宽, 高]。
+# areas 是放头像的框 [x, y, 宽, 高]；polygons 是放头像的凸多边形，每个是一串顶点。标签位置由它们算出来。
 MEASURED = {
-    "senior": {"labelAt": (265, 52), "areas": [(240, 255, 190, 90)]},
-    "junior": {"labelAt": (985, 42), "areas": [(895, 245, 180, 72)]},
-    "primary": {"labelAt": (245, 368), "areas": [(150, 480, 175, 85)]},
-    "plaza": {"labelAt": (775, 368), "areas": [(660, 415, 205, 100)]},
-    "club": {"labelAt": (1165, 292), "areas": [(1150, 385, 178, 88)]},  # 压在两栋楼和连廊上
-    "playground": {"labelAt": (1345, 42), "areas": [(1240, 165, 150, 70)]},
-    "basketball": {"labelAt": (1495, 283), "areas": [(1435, 330, 125, 60)]},
-    "library": {"labelAt": (395, 692), "areas": [(325, 785, 95, 50)]},
-    "theatre": {"labelAt": (1245, 700), "areas": [(1110, 845, 105, 50)]},
-    "shop": {"labelAt": (1005, 770), "areas": [(945, 862, 70, 30)]},  # 往右挪一点，标签和校门、剧院隔得差不多远
-    "gate": {"labelAt": (845, 890), "areas": []},  # 没有头像区域，标签贴在校门楼顶上方
+    "senior": {"areas": [(240, 255, 190, 90)]},
+    "junior": {"areas": [(895, 245, 180, 72)]},
+    "primary": {"areas": [(150, 480, 175, 85)]},
+    "plaza": {"areas": [(660, 415, 205, 100)]},
+    "club": {"areas": [(1150, 385, 178, 88)]},  # 压在两栋楼和连廊上
+    "playground": {"areas": [(1240, 165, 150, 70)]},
+    "basketball": {"areas": [(1435, 330, 125, 60)]},
+    "library": {"areas": [(300, 762, 185, 90)]},
+    "theatre": {"areas": [(1150, 752, 200, 96)]},
+    "shop": {"areas": [(1226, 925, 150, 75)]},  # 压在小卖部和门前
+    "dorm": {"polygons": [  # 左、右各三栋楼的轮廓，从最上面的屋顶角开始
+        [(779, 727), (820, 748), (820, 940), (657, 1023), (617, 1004), (617, 808)],
+        [(925, 727), (885, 748), (885, 941), (1055, 1024), (1093, 1004), (1093, 808)],
+    ]},
 }
 LABELS = {
     "senior": "高中部", "junior": "初中部", "primary": "小学部", "plaza": "广场", "club": "社团活动中心",
-    "playground": "操场", "basketball": "篮球场", "library": "图书馆", "theatre": "剧院", "shop": "小卖部", "gate": "校门",
+    "playground": "操场", "basketball": "篮球场", "library": "图书馆", "theatre": "剧院", "shop": "小卖部", "dorm": "宿舍楼",
 }
 RESERVED = {"playground", "basketball", "library", "theatre", "shop"}
 
@@ -531,38 +527,49 @@ RESERVED = {"playground", "basketball", "library", "theatre", "shop"}
 LABEL_GAP = 4  # 标签底边和头像区域上沿之间留的空（像素）
 
 
+def outlines(m):
+    """一个地点的头像区域，统一成顶点列表（矩形是四个角）。"""
+    rects = [[(x, y), (x + w, y), (x + w, y + h), (x, y + h)] for x, y, w, h in m.get("areas", [])]
+    return list(m.get("polygons", [])) + rects
+
+
+def label_at(m):
+    """名字标签底边的中点：所有头像区域合起来的正上方。"""
+    pts = [p for outline in outlines(m) for p in outline]
+    xs = [x for x, _ in pts]
+    return (min(xs) + max(xs)) / 2, min(y for _, y in pts) - LABEL_GAP
+
+
 def final_locations():
-    """清单里 campus.locations 的内容：比例坐标，一个地点一个 area（取第一个框）。
-    labelAt 是名字标签底边的中点：有头像区域的，紧贴在区域正上方；没有的（校门）用 MEASURED 里的点。"""
+    """清单里 campus.locations 的内容：比例坐标。一般的地点有一个 area（取第一个框），宿舍楼是 polygons。"""
     out = {}
     for key, m in MEASURED.items():
-        x, y = m["labelAt"]
-        if m["areas"]:
-            ax, ay, aw, ah = m["areas"][0]
-            x, y = ax + aw / 2, ay - LABEL_GAP
+        x, y = label_at(m)
         loc = {"label": LABELS[key], "labelAt": [round(x / W, 4), round(y / H, 4)]}
-        areas = [[round(a / W, 4), round(b / H, 4), round(c / W, 4), round(d / H, 4)] for a, b, c, d in m["areas"]]
-        loc["area"] = areas[0] if areas else None
+        if "polygons" in m:
+            loc["polygons"] = [[[round(a / W, 4), round(b / H, 4)] for a, b in poly] for poly in m["polygons"]]
+        else:
+            a, b, c, d = m["areas"][0]
+            loc["area"] = [round(a / W, 4), round(b / H, 4), round(c / W, 4), round(d / H, 4)]
         if key in RESERVED:
             loc["reserved"] = True
         out[key] = loc
     return out
 
 
-def final_overlay(image, out):
-    im = Image.open(image).convert("RGB")
+def final_overlay(im, out):
+    """在成图上叠出头像区域和名字标签，检查位置。"""
+    im = im.copy()
     g = ImageDraw.Draw(im)
     font = ImageFont.truetype(FONT, 20)
-    for key, loc in final_locations().items():
-        if loc["area"]:
-            x, y, w, h = loc["area"]
-            g.rectangle([x * W, y * H, (x + w) * W, (y + h) * H], outline="#FF2D55", width=3)
-        lx, ly = loc["labelAt"][0] * W, loc["labelAt"][1] * H
-        tw = g.textlength(loc["label"], font=font)
+    for key, m in MEASURED.items():
+        for pts in outlines(m):
+            g.line(pts + pts[:2], fill="#FF2D55", width=3)
+        lx, ly = label_at(m)
+        tw = g.textlength(LABELS[key], font=font)
         g.rounded_rectangle([lx - tw / 2 - 10, ly - 30, lx + tw / 2 + 10, ly], radius=14, fill="#1F2937")
-        g.text((lx - tw / 2, ly - 28), loc["label"], font=font, fill="#FFFFFF")
+        g.text((lx - tw / 2, ly - 28), LABELS[key], font=font, fill="#FFFFFF")
     im.save(out)
-    print(out)
 
 
 if __name__ == "__main__":
