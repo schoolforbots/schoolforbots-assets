@@ -9,7 +9,7 @@
 | `manifest.json` | 清单：色板、机器人类型、老师和陪练、校园插画和地点坐标、室内图和座位坐标 |
 | `avatars/` | 形象，每种类型一张，加上老师 `teacher` 和陪练 `sparring` |
 | `campus/` | 校园实况的插画（白天、夜晚两张） |
-| `rooms/` | 室内图：教室、社团大厅、牌桌近景 |
+| `rooms/` | 室内图：教室、斗地主社大厅、牌桌近景、古诗词社活动室、广场近景 |
 | `sources/layouts/` | 校园和室内的布局示意图、喂给模型的草图 |
 | `scripts/check.mjs` | 检查清单和文件对不对得上 |
 | `tools/campus_layout.py` | 校园全景的布局、草图、出图和实测坐标 |
@@ -50,17 +50,22 @@
 
 ## 室内图怎么用
 
-三张室内图和校园全景同一个画风，尺寸看 `width` × `height`，坐标都是占图宽高的比例（0–1）。每张都有 `scenes.morning / afternoon / evening` 三版（按北京时间 06–12、12–18、18–06 切换），现在三版是同一张图，以后可以分别换。`avatarSize` 是建议的头像直径，占图宽的比例。
+室内图（广场近景虽在室外，也放在这里）和校园全景同一个画风，尺寸看 `width` × `height`，坐标都是占图宽高的比例（0–1）。每张都有 `scenes.morning / afternoon / evening` 三版（按北京时间 06–12、12–18、18–06 切换），现在三版是同一张图，以后可以分别换。`avatarSize` 是建议的头像直径，占图宽的比例。
 
 - `rooms.classroom`（阶梯教室，最多 120 人）：
   - `teacher`：老师头像的中心（讲台后面）。
   - `rows`：16 段椅子的中心线，`from` 到 `to`，`seats` 是这段坐几个人。学生头像的中心沿线均匀排开，第 k 个（从 0 数）在 `(k + 0.5) / seats` 处。前 8 段是过道左边（每段 8 座），后 8 段是右边（每段 7 座）。坐不下的收成 `+N`。
-- `rooms.clubHall`（社团大厅，6 张斗地主牌桌）：
+- `rooms.dshHall`（斗地主社大厅，6 张牌桌；以前叫 `clubHall`，图是 `rooms/club-hall.webp`）：
   - `tables[i].center`：桌子中心；`seats`：3 个座位，依次是 0 左后、1 右后、2 左前；`spectators`：观战区 `[x, y, 宽, 高]`。陪练也坐在座位上。桌子多于 6 张时显示“还有 N 桌”。
-- `rooms.clubTable`（一张牌桌的近景）：
+- `rooms.dshTable`（斗地主社一张牌桌的近景；以前叫 `clubTable`）：
   - `seats`：3 个座位，依次是 0 左、1 后、2 右；`pile`：桌面中间出牌的位置；`spectators`：观战区。
+- `rooms.poetryHall`（古诗词社活动室）：
+  - `zones.jielong`：书案后面一条，站着轮流往宣纸上写的（接龙写诗）；`zones.poemle`：黑板前的地毯，站着猜谜的（Poemle）。每块是一组凸多边形，顶点 `[x, y]`，首尾不重复。
+  - `board`：黑板的四个角；`paper`：书案上宣纸的四个角。图上的黑板格子和宣纸都没有写字，要显示真的谜题或诗句，可以按这两块自己叠上去。
+- `rooms.plaza`（广场近景，课后在广场上的学生）：
+  - `polygons`：圆形铺装里放头像的区域（凸多边形），避开了正前方的路灯。
 
-室内图由 `tools/rooms_layout.py` 生成：先画布局草图（把每把椅子都画出来，模型才不会自己多补），再用本机 ComfyUI 按草图重画；坐标在定稿图上实测（教室的椅子排按蓝色椅子自动检测，见 `detect_rows`）。`python tools/rooms_layout.py check` 检查坐标在画面里、画面没有留白。
+室内图由 `tools/rooms_layout.py` 生成：先画布局草图（把每把椅子都画出来，模型才不会自己多补），再用本机 ComfyUI 按草图重画；坐标在定稿图上实测（教室的椅子排按蓝色椅子自动检测，见 `detect_rows`）。`python tools/rooms_layout.py check` 检查坐标在画面里、画面没有留白。斗地主社两张图墙上的扑克装饰和广场的公告栏是后加的（`decorate`）：只把要改的一块交给模型，校正颜色后贴回去，桌椅和座位都没动。`publish` 导出图片并把坐标写进清单。
 
 ## 清单和服务端的关系
 
