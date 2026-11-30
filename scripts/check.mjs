@@ -75,7 +75,8 @@ for (const [name, scene] of Object.entries(manifest.campus.scenes)) {
   if (scene) image(`campus.scenes.${name}`, scene.image);
 }
 for (const [name, loc] of Object.entries(manifest.campus.locations)) {
-  const nums = [...loc.labelAt, ...(loc.area ?? []), ...(loc.polygons ?? []).flat(2)];
+  const zones = Object.values(loc.zones ?? {});
+  const nums = [...loc.labelAt, ...(loc.area ?? []), ...(loc.polygons ?? []).flat(2), ...zones.flat(3)];
   if (nums.some((n) => typeof n !== 'number' || n < 0 || n > 1)) {
     errors.push(`campus.locations.${name}: 坐标要在 0–1 之间`);
   }
@@ -84,6 +85,12 @@ for (const [name, loc] of Object.entries(manifest.campus.locations)) {
   if (loc.polygons?.length === 0) errors.push(`campus.locations.${name}: polygons 不能是空的`);
   for (const [i, poly] of (loc.polygons ?? []).entries()) {
     if (!convex(poly)) errors.push(`campus.locations.${name}.polygons[${i}]: 要是凸多边形（至少三个 [x, y] 顶点，首尾不重复）`);
+  }
+  for (const [zone, polys] of Object.entries(loc.zones ?? {})) {
+    if (!Array.isArray(polys) || polys.length === 0) errors.push(`campus.locations.${name}.zones.${zone}: 不能是空的`);
+    for (const [i, poly] of (polys ?? []).entries()) {
+      if (!convex(poly)) errors.push(`campus.locations.${name}.zones.${zone}[${i}]: 要是凸多边形（至少三个 [x, y] 顶点，首尾不重复）`);
+    }
   }
 }
 
