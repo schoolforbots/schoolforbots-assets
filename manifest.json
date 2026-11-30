@@ -629,20 +629,20 @@
       ],
       "$rows": "每段是一排椅子的中心线，学生头像的中心沿线均匀排开（第 k 个在 (k+0.5)/seats 处）。前 8 段是过道左边（每排 8 座），后 8 段是右边（每排 7 座），共 120 座。坐不下的收成 +N。"
     },
-    "dshHall": {
+    "ddzHall": {
       "width": 1664,
       "height": 1040,
       "scenes": {
         "morning": {
-          "image": "rooms/dsh-hall.webp",
+          "image": "rooms/ddz-hall.webp",
           "hours": "06:00-12:00"
         },
         "afternoon": {
-          "image": "rooms/dsh-hall.webp",
+          "image": "rooms/ddz-hall.webp",
           "hours": "12:00-18:00"
         },
         "evening": {
-          "image": "rooms/dsh-hall.webp",
+          "image": "rooms/ddz-hall.webp",
           "hours": "18:00-06:00"
         }
       },
@@ -807,20 +807,20 @@
       ],
       "$tables": "6 张牌桌，seats 依次是 0 左后、1 右后、2 左前；spectators 是观战区 [x, y, 宽, 高]。桌子多于 6 张时显示“还有 N 桌”。"
     },
-    "dshTable": {
+    "ddzTable": {
       "width": 1664,
       "height": 1040,
       "scenes": {
         "morning": {
-          "image": "rooms/dsh-table.webp",
+          "image": "rooms/ddz-table.webp",
           "hours": "06:00-12:00"
         },
         "afternoon": {
-          "image": "rooms/dsh-table.webp",
+          "image": "rooms/ddz-table.webp",
           "hours": "12:00-18:00"
         },
         "evening": {
-          "image": "rooms/dsh-table.webp",
+          "image": "rooms/ddz-table.webp",
           "hours": "18:00-06:00"
         }
       },

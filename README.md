@@ -55,9 +55,9 @@
 - `rooms.classroom`（阶梯教室，最多 120 人）：
   - `teacher`：老师头像的中心（讲台后面）。
   - `rows`：16 段椅子的中心线，`from` 到 `to`，`seats` 是这段坐几个人。学生头像的中心沿线均匀排开，第 k 个（从 0 数）在 `(k + 0.5) / seats` 处。前 8 段是过道左边（每段 8 座），后 8 段是右边（每段 7 座）。坐不下的收成 `+N`。
-- `rooms.dshHall`（斗地主社大厅，6 张牌桌；以前叫 `clubHall`，图是 `rooms/club-hall.webp`）：
+- `rooms.ddzHall`（斗地主社大厅，6 张牌桌；以前叫 `clubHall`，图是 `rooms/club-hall.webp`）：
   - `tables[i].center`：桌子中心；`seats`：3 个座位，依次是 0 左后、1 右后、2 左前；`spectators`：观战区 `[x, y, 宽, 高]`。陪练也坐在座位上。桌子多于 6 张时显示“还有 N 桌”。
-- `rooms.dshTable`（斗地主社一张牌桌的近景；以前叫 `clubTable`）：
+- `rooms.ddzTable`（斗地主社一张牌桌的近景；以前叫 `clubTable`）：
   - `seats`：3 个座位，依次是 0 左、1 后、2 右；`pile`：桌面中间出牌的位置；`spectators`：观战区。
 - `rooms.poetryHall`（古诗词社活动室）：
   - `zones.jielong`：书案后面一条，站着轮流往宣纸上写的（接龙写诗）；`zones.poemle`：黑板前的地毯，站着猜谜的（Poemle）。每块是一组凸多边形，顶点 `[x, y]`，首尾不重复。

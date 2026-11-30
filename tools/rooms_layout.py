@@ -226,7 +226,7 @@ def screen_box(pts):
     return (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
 
 
-SCENES = {"classroom": classroom, "dsh-hall": club_hall, "dsh-table": club_table, "poetry-hall": poetry_hall, "plaza": plaza}
+SCENES = {"classroom": classroom, "ddz-hall": club_hall, "ddz-table": club_table, "poetry-hall": poetry_hall, "plaza": plaza}
 
 
 # ---------------------------------------------------------------- 画图
@@ -305,7 +305,7 @@ def draw_rest(name, d, g, img, font, labels, markers):
         g.line(row[:4], fill=red, width=4)
     for seats in d.get("tables", []):
         for i, (x, y) in enumerate(seats):
-            rr = 16 if name == "dsh-hall" else 34
+            rr = 16 if name == "ddz-hall" else 34
             g.ellipse([x - rr, y - rr, x + rr, y + rr], outline=red, width=3)
             if labels:
                 g.text((x - 6, y - 14), str(i), font=font, fill=red)
@@ -374,7 +374,7 @@ PROMPTS = {
         "地面是一级一级往后升高的阶梯，每一级的侧面清楚可见；每一级上有一排长长的木制课桌，课桌后面是一排蓝色的座椅，座椅上是空的。"
         "中间一条铺着红地毯的过道把每排分成左右两半。课桌上零星放着书、笔记本和笔。墙上挂着几张彩色的学科海报（海报上不写字），屋顶有一排排吸顶灯。"
     ),
-    "dsh-hall": (
+    "ddz-hall": (
         "把这张草图画成学校社团活动中心里一间温馨的棋牌活动室。右边那面墙上金色的是一块空白的木牌匾（牌匾上不写字），"
         "墙边有书架、桌游柜和绿植。左边那面墙上浅蓝色的是三扇大窗户。"
         "地上六个深绿色的圆形是六张铺着绿色绒布的圆牌桌，每张桌上放着几叠扑克牌和筹码。每张桌子周围只有三把空着的木椅：左边一把、后面一把、右边一把，"
@@ -397,7 +397,7 @@ PROMPTS = {
         "四条浅色的步道从广场斜着通向画面四个方向。广场边缘一圈棕色的小块是木制长椅，深色细柱是黑色的复古路灯，"
         "绿色的圆柱是修剪整齐的圆冠小树，周围是平整的绿色草坪，草坪上点缀几簇小花丛。"
     ),
-    "dsh-table": (
+    "ddz-table": (
         "把这张草图画成学校棋牌活动室里一张斗地主牌桌的近景。中间深绿色的大圆是一张铺着绿色绒布的圆牌桌，"
         "桌面正中间摊开一小叠扑克牌，桌边放着几摞彩色筹码和一个计分小本子。桌子周围一共只有三把空着的木椅：左边一把、后面一把、右边一把，"
         "桌子正前方（靠近画面下方的一侧）没有椅子，一共只有三把椅子，不要画第四把，前面空着留给观战的人站。左边墙上浅蓝色的是三扇窗户，墙边有绿植和小柜子，木地板，桌子正上方有一盏暖色的吊灯。"
@@ -462,7 +462,7 @@ EDITS = {
             "其它部分（草地、步道、花丛、广场铺装）保持完全不变，画风、线条和配色与原图一致，画面不要缩放和移动。"
         ),
     },
-    "dsh-hall": {
+    "ddz-hall": {
         "base": "sources/raw/club-hall-i2i70-1.png",
         "crop": (0, 0, 1664, 1040),
         "mask": [(0, 0), (1664, 0), (1664, 655), (830, 244), (0, 655)],
@@ -473,7 +473,7 @@ EDITS = {
             "牌上和墙上不写任何字母、数字和文字。地板、牌桌、椅子、窗户、书架、柜子、绿植、吊灯和牌匾都保持完全不变，画面不要缩放和移动，画风与原图一致。"
         ),
     },
-    "dsh-table": {
+    "ddz-table": {
         "base": "sources/raw/club-table-i2i70-1-3chairs-2.png",
         "crop": (0, 0, 1664, 1040),
         "mask": [(0, 0), (1664, 0), (1664, 640), (838, 228), (0, 640)],
@@ -534,8 +534,8 @@ def decorate(name, seeds):
 # 定稿插画（像素坐标，画面 1664×1040）。模型没有完全照草图画，所以清单以这里为准。
 FINAL = {
     "classroom": "sources/raw/classroom-i2i70-1.png",
-    "dsh-hall": "sources/raw/dsh-hall-deco-2.png",  # club-hall-i2i70-1 加了墙面装饰
-    "dsh-table": "sources/raw/dsh-table-deco-2.png",  # club-table-i2i70-1-3chairs-2 加了墙面装饰
+    "ddz-hall": "sources/raw/ddz-hall-deco-2.png",  # club-hall-i2i70-1 加了墙面装饰
+    "ddz-table": "sources/raw/ddz-table-deco-2.png",  # club-table-i2i70-1-3chairs-2 加了墙面装饰
     "poetry-hall": "sources/raw/poetry-hall-i2i70-2.png",
     "plaza": "sources/raw/plaza-deco-1.png",  # plaza-i2i70-1 加了公告栏
 }
@@ -600,8 +600,8 @@ def plaza_area():
     return [(round(x), round(y)) for x, y in out]
 
 
-AVATAR = {"classroom": 0.016, "dsh-hall": 0.022, "dsh-table": 0.05, "poetry-hall": 0.03, "plaza": 0.03}  # 建议的头像直径，占图宽的比例
-KEYS = {"classroom": "classroom", "dsh-hall": "dshHall", "dsh-table": "dshTable", "poetry-hall": "poetryHall", "plaza": "plaza"}
+AVATAR = {"classroom": 0.016, "ddz-hall": 0.022, "ddz-table": 0.05, "poetry-hall": 0.03, "plaza": 0.03}  # 建议的头像直径，占图宽的比例
+KEYS = {"classroom": "classroom", "ddz-hall": "ddzHall", "ddz-table": "ddzTable", "poetry-hall": "poetryHall", "plaza": "plaza"}
 TIMES = {"morning": "06:00-12:00", "afternoon": "12:00-18:00", "evening": "18:00-06:00"}
 
 
@@ -650,13 +650,13 @@ def final_data(name):
         d["teacher"] = pt(*CLASSROOM_TEACHER)
         d["rows"] = [{"from": pt(x1, y1), "to": pt(x2, y2), "seats": n} for x1, y1, x2, y2, n in CLASSROOM_ROWS]
         d["$rows"] = "每段是一排椅子的中心线，学生头像的中心沿线均匀排开（第 k 个在 (k+0.5)/seats 处）。前 8 段是过道左边（每排 8 座），后 8 段是右边（每排 7 座），共 120 座。坐不下的收成 +N。"
-    elif name == "dsh-hall":
+    elif name == "ddz-hall":
         d["tables"] = [
             {"center": pt(cx, cy), "seats": [pt(cx + dx, cy + dy) for dx, dy in HALL_SEATS], "spectators": box(cx + HALL_SPECTATORS[0], cy + HALL_SPECTATORS[1], *HALL_SPECTATORS[2:])}
             for cx, cy in HALL_TABLES
         ]
         d["$tables"] = "6 张牌桌，seats 依次是 0 左后、1 右后、2 左前；spectators 是观战区 [x, y, 宽, 高]。桌子多于 6 张时显示“还有 N 桌”。"
-    elif name == "dsh-table":
+    elif name == "ddz-table":
         d["seats"] = [pt(*s) for s in TABLE_SEATS]
         d["pile"] = pt(*TABLE_PILE)
         d["spectators"] = box(*TABLE_SPECTATORS)
@@ -706,12 +706,12 @@ def final_overlay(name, out):
             for k in range(n):
                 t = (k + 0.5) / n
                 dot(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)
-    elif name == "dsh-hall":
+    elif name == "ddz-hall":
         for t in d["tables"]:
             for s in t["seats"]:
                 dot(*s)
             rect_(*t["spectators"])
-    elif name == "dsh-table":
+    elif name == "ddz-table":
         for s in d["seats"]:
             dot(*s)
         rect_(*d["spectators"])
