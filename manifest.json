@@ -1545,20 +1545,20 @@
       ],
       "$rows": "每段是一排椅子的中心线，学生头像的中心沿线均匀排开（第 k 个在 (k+0.5)/seats 处）。前 8 段是过道左边（每排 8 座），后 8 段是右边（每排 7 座），共 120 座。坐不下的收成 +N。"
     },
-    "clubHall": {
+    "dshHall": {
       "width": 1664,
       "height": 1040,
       "scenes": {
         "morning": {
-          "image": "rooms/club-hall.webp",
+          "image": "rooms/dsh-hall.webp",
           "hours": "06:00-12:00"
         },
         "afternoon": {
-          "image": "rooms/club-hall.webp",
+          "image": "rooms/dsh-hall.webp",
           "hours": "12:00-18:00"
         },
         "evening": {
-          "image": "rooms/club-hall.webp",
+          "image": "rooms/dsh-hall.webp",
           "hours": "18:00-06:00"
         }
       },
@@ -1723,20 +1723,20 @@
       ],
       "$tables": "6 张牌桌，seats 依次是 0 左后、1 右后、2 左前；spectators 是观战区 [x, y, 宽, 高]。桌子多于 6 张时显示“还有 N 桌”。"
     },
-    "clubTable": {
+    "dshTable": {
       "width": 1664,
       "height": 1040,
       "scenes": {
         "morning": {
-          "image": "rooms/club-table.webp",
+          "image": "rooms/dsh-table.webp",
           "hours": "06:00-12:00"
         },
         "afternoon": {
-          "image": "rooms/club-table.webp",
+          "image": "rooms/dsh-table.webp",
           "hours": "12:00-18:00"
         },
         "evening": {
-          "image": "rooms/club-table.webp",
+          "image": "rooms/dsh-table.webp",
           "hours": "18:00-06:00"
         }
       },
@@ -1766,6 +1766,212 @@
         0.0673
       ],
       "$seats": "seats 依次是 0 左、1 后、2 右；pile 是桌面中间出牌的位置；spectators 是观战区 [x, y, 宽, 高]。"
+    },
+    "poetryHall": {
+      "width": 1664,
+      "height": 1040,
+      "scenes": {
+        "morning": {
+          "image": "rooms/poetry-hall.webp",
+          "hours": "06:00-12:00"
+        },
+        "afternoon": {
+          "image": "rooms/poetry-hall.webp",
+          "hours": "12:00-18:00"
+        },
+        "evening": {
+          "image": "rooms/poetry-hall.webp",
+          "hours": "18:00-06:00"
+        }
+      },
+      "avatarSize": 0.03,
+      "zones": {
+        "jielong": [
+          [
+            [
+              0.3606,
+              0.5
+            ],
+            [
+              0.601,
+              0.6731
+            ],
+            [
+              0.637,
+              0.6346
+            ],
+            [
+              0.3966,
+              0.4615
+            ]
+          ]
+        ],
+        "poemle": [
+          [
+            [
+              0.4838,
+              0.4856
+            ],
+            [
+              0.61,
+              0.3846
+            ],
+            [
+              0.7993,
+              0.5365
+            ],
+            [
+              0.6761,
+              0.6423
+            ]
+          ]
+        ]
+      },
+      "board": [
+        [
+          0.6178,
+          0.1269
+        ],
+        [
+          0.8774,
+          0.3298
+        ],
+        [
+          0.8744,
+          0.4904
+        ],
+        [
+          0.613,
+          0.2865
+        ]
+      ],
+      "paper": [
+        [
+          0.3425,
+          0.5269
+        ],
+        [
+          0.5397,
+          0.6462
+        ],
+        [
+          0.5288,
+          0.6731
+        ],
+        [
+          0.3365,
+          0.5529
+        ]
+      ],
+      "$zones": "zones 是学生站着活动的地方，每块是一组凸多边形（顶点 [x, y]，首尾不重复）：jielong 是书案后面轮流往宣纸上写的（接龙写诗），poemle 是黑板前地毯上猜谜的。board 是黑板、paper 是书案上的宣纸，都是四个角，图上没写字。"
+    },
+    "plaza": {
+      "width": 1664,
+      "height": 1040,
+      "scenes": {
+        "morning": {
+          "image": "rooms/plaza.webp",
+          "hours": "06:00-12:00"
+        },
+        "afternoon": {
+          "image": "rooms/plaza.webp",
+          "hours": "12:00-18:00"
+        },
+        "evening": {
+          "image": "rooms/plaza.webp",
+          "hours": "18:00-06:00"
+        }
+      },
+      "avatarSize": 0.03,
+      "polygons": [
+        [
+          [
+            0.8822,
+            0.5163
+          ],
+          [
+            0.8696,
+            0.5952
+          ],
+          [
+            0.8311,
+            0.6683
+          ],
+          [
+            0.7704,
+            0.7317
+          ],
+          [
+            0.7644,
+            0.7356
+          ],
+          [
+            0.2368,
+            0.7356
+          ],
+          [
+            0.2308,
+            0.7317
+          ],
+          [
+            0.1701,
+            0.6683
+          ],
+          [
+            0.1316,
+            0.5952
+          ],
+          [
+            0.119,
+            0.5163
+          ],
+          [
+            0.1316,
+            0.4375
+          ],
+          [
+            0.1701,
+            0.3644
+          ],
+          [
+            0.2308,
+            0.301
+          ],
+          [
+            0.3095,
+            0.2529
+          ],
+          [
+            0.402,
+            0.2221
+          ],
+          [
+            0.5006,
+            0.2115
+          ],
+          [
+            0.5992,
+            0.2221
+          ],
+          [
+            0.6917,
+            0.2529
+          ],
+          [
+            0.7704,
+            0.301
+          ],
+          [
+            0.8311,
+            0.3644
+          ],
+          [
+            0.8696,
+            0.4375
+          ]
+        ]
+      ],
+      "$polygons": "polygons 是广场上放头像的区域（凸多边形），在圆形铺装里面，避开了正前方的路灯。"
     }
   }
 }

@@ -1,7 +1,10 @@
-"""室内场景的布局：教室（阶梯教室）、社团大厅（6 张斗地主牌桌）、牌桌近景。等距视角，和校园全景一致。
+"""室内场景的布局：教室（阶梯教室）、斗地主社大厅（6 张牌桌）、牌桌近景、古诗词社活动室、广场近景。等距视角，和校园全景一致。
 
   python tools/rooms_layout.py diagram [场景...]   白模示意图 -> sources/layouts/<场景>-diagram.png
   python tools/rooms_layout.py check [场景...]     检查座位和区域有没有出画面、有没有被挡住
+  python tools/rooms_layout.py i2i 场景 0.7 [种子...]   按草图出图（图生图）
+  python tools/rooms_layout.py decorate 场景 [种子...]  在定稿上局部加东西（斗地主社的墙面装饰、广场的公告栏），见 EDITS
+  python tools/rooms_layout.py publish             导出 rooms/*.webp、检查用的叠图，写进清单的 rooms
 
 房间在平面上是 0–1 的正方形。u 往屏幕右下走，v 往屏幕左下走，(0, 0) 是房间最里面的墙角。
 两面后墙沿 u=0（左后墙）和 v=0（右后墙）立起来。
@@ -116,7 +119,7 @@ def club_hall():
             seats.append([[round(x), round(y)] for x, y in s])
             spectators.append(sp)
     return {
-        "label": "社团大厅（6 张牌桌）",
+        "label": "斗地主社大厅（6 张牌桌）",
         "walls": {"left": "#EFE6D8", "right": "#F5EDE0"},
         "floor": "#D8B98F",
         "wallItems": [("right", 0.35, 0.65, 0.55, 0.80, "#D9B44A")],  # 社团牌匾
@@ -144,7 +147,86 @@ def club_table():
     }
 
 
-SCENES = {"classroom": classroom, "club-hall": club_hall, "club-table": club_table}
+def poetry_hall():
+    """古诗词社的活动室：右后墙一块 Poemle 黑板，前面站着猜谜的；屋子中间一张长书案铺着长卷宣纸，后面一排人轮流往上写。"""
+    blocks = []
+    # 书案（沿 u 方向的长桌）和桌上的长卷宣纸
+    blocks.append((rect(0.20, 0.52, 0.66, 0.12), 0, 26, "#7A4E2D"))
+    blocks.append((rect(0.24, 0.545, 0.52, 0.07), 26, 1, "#FAF6EC"))
+    blocks.append((rect(0.79, 0.55, 0.04, 0.04), 26, 4, "#333333"))  # 砚台
+    # 书架、花架、盆栽
+    blocks.insert(0, (rect(0.01, 0.80, 0.07, 0.16), 0, 140, "#9A6B3F"))
+    blocks.insert(0, (rect(0.88, 0.02, 0.07, 0.05), 0, 26, "#5E8C4A"))
+    blocks.insert(0, (rect(0.02, 0.05, 0.05, 0.05), 0, 30, "#5E8C4A"))
+    blocks.insert(0, (rect(0.04, 0.24, 0.06, 0.20), 0, 18, "#6B4A2E"))  # 靠窗的琴桌
+    blocks.insert(0, (rect(0.02, 0.62, 0.02, 0.16), 0, 120, "#C9B48A"))  # 靠墙的折屏
+    blocks.append((rect(0.90, 0.80, 0.05, 0.05), 0, 60, "#4F7FA8"))  # 前右角的大青花瓷瓶
+    # 黑板：右后墙 u 0.26–0.80；上面画一格一格的字格，示意 Poemle 的猜测
+    board = ("right", 0.26, 0.80, 0.22, 0.95, "#2F5D50")
+    cells = []
+    cols, rows_ = 7, 5
+    for r_ in range(rows_):
+        for c in range(cols):
+            a = 0.30 + c * 0.066
+            z0 = 0.84 - (r_ + 1) * 0.13
+            color = ["#6AAA64", "#C9B458", "#787C7E", "#E9E4D4"][(r_ * 3 + c * 5) % 4] if r_ < 3 else "#E9E4D4"
+            cells.append(("right", a, a + 0.05, z0 + 0.02, z0 + 0.12, color))
+    # 猜谜的站在黑板前；写字的站在书案后面一排
+    guess = [iso(0.28, 0.07), iso(0.80, 0.07), iso(0.80, 0.30), iso(0.28, 0.30)]
+    a, b = iso(0.25, 0.46), iso(0.83, 0.46)
+    watch = [iso(0.30, 0.74), iso(0.80, 0.74), iso(0.80, 0.94), iso(0.30, 0.94)]
+    return {
+        "label": "古诗词社（Poemle 黑板 + 接龙写诗）",
+        "walls": {"left": "#EFE6D8", "right": "#F5EDE0"},
+        "floor": "#D8B98F",
+        "wallItems": [board] + cells + [("left", 0.62, 0.70, 0.25, 1.0, "#F3EBD6"), ("left", 0.72, 0.80, 0.25, 1.0, "#F3EBD6")],  # 两幅挂轴
+        "windows": [("left", 0.08, 0.56)],
+        "blocks": blocks,
+        "ordered": True,
+        "rows": [[round(a[0]), round(a[1]), round(b[0]), round(b[1]), 8]],
+        "areas": [guess],
+        "watchAreas": [watch],
+    }
+
+
+def plaza():
+    """广场近景（室外）：和校园全景里的广场一样，圆形铺装加同心圆纹，四条步道通出去，边上长椅、路灯和树（公告栏不进近景）。
+    铺装几乎占满画面，草地只露出四个角。"""
+    c, R = 0.37, 0.64  # 圆心（平面坐标，u = v = c）和半径
+    blocks = []
+    for k in range(8):  # 长椅，摆在铺装边上，避开四条步道
+        t = math.radians(22.5 + k * 45)
+        u, v = c + (R + 0.04) * math.cos(t), c + (R + 0.04) * math.sin(t)
+        blocks.append((rect(u - 0.035, v - 0.017, 0.07, 0.034), 0, 12, "#9A6B3F"))
+    for k in (1, 2, 3):  # 路灯：左、后、右三盏；正前方不放，免得挡住广场
+        t = math.radians(45 + k * 90)
+        u, v = c + (R + 0.08) * math.cos(t), c + (R + 0.08) * math.sin(t)
+        blocks.append((rect(u - 0.007, v - 0.007, 0.014, 0.014), 0, 150, "#3B4250"))
+    for t in (0, 90, 180, 270):  # 树，只在画面边上露一点
+        for dt in (-28, 28):
+            a = math.radians(45 + t + dt)
+            u, v = c + (R + 0.22) * math.cos(a), c + (R + 0.22) * math.sin(a)
+            blocks.append((ellipse(u, v, 0.05, 10), 0, 110, "#5E9C4A"))
+    ring = lambda r: [iso(*p) for p in ellipse(c, c, r, 64)]
+    area = [iso(*p) for p in ellipse(c, c, R * 0.9, 12)]
+    w = 0.12  # 步道宽
+    return {
+        "label": "广场近景",
+        "outdoor": True,
+        "ground": "#9CCB6B",
+        "paths": [rect(-2.0, c - w / 2, 5.0, w), rect(c - w / 2, -2.0, w, 5.0)],
+        "disc": (ring(R), [ring(R * 0.66), ring(R * 0.40), ring(R * 0.14)]),
+        "blocks": blocks,
+        "areas": [area],
+    }
+
+
+def screen_box(pts):
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    return (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
+
+
+SCENES = {"classroom": classroom, "dsh-hall": club_hall, "dsh-table": club_table, "poetry-hall": poetry_hall, "plaza": plaza}
 
 
 # ---------------------------------------------------------------- 画图
@@ -183,6 +265,15 @@ def draw(name, d, labels=True, markers=True):
     g = ImageDraw.Draw(img)
     font = ImageFont.truetype(FONT, 22)
     e = 1 + EXT
+    if d.get("outdoor"):
+        g.rectangle([0, 0, W, H], fill=d["ground"])
+        for p in d["paths"]:
+            g.polygon([iso(u, v) for u, v in p], fill="#E8DCC0")
+        outer, inner = d["disc"]
+        g.polygon(outer, fill="#EFE3C8", outline="#B9A887")
+        for r_ in inner:
+            g.polygon(r_, outline="#B9A887")
+        return draw_rest(name, d, g, img, font, labels, markers)
     g.polygon(wall_poly("left", 0, e, 0, WALL_DRAW), fill=d["walls"]["left"])
     g.polygon(wall_poly("right", 0, e, 0, WALL_DRAW), fill=d["walls"]["right"])
     g.line([iso(0, 0), iso(0, 0, WALL_DRAW)], fill="#C9C2B6", width=2)  # 墙角
@@ -200,6 +291,10 @@ def draw(name, d, labels=True, markers=True):
             g.polygon(wall_poly(side, s, e, WALL * 0.3, WALL * 0.85), fill="#BFE3F5", outline="#8FB8CC")
     for side, a, b, z0, z1, color in d.get("wallItems", []):
         g.polygon(wall_poly(side, a, b, WALL * z0, WALL * z1), fill=color, outline="#555555")
+    return draw_rest(name, d, g, img, font, labels, markers)
+
+
+def draw_rest(name, d, g, img, font, labels, markers):
     order = d["blocks"] if d.get("ordered") else sorted(d["blocks"], key=lambda b: sum(u + v for u, v in b[0]) / len(b[0]))
     for poly, base, height, color in order:
         prism(g, poly, base, height, color)
@@ -210,13 +305,17 @@ def draw(name, d, labels=True, markers=True):
         g.line(row[:4], fill=red, width=4)
     for seats in d.get("tables", []):
         for i, (x, y) in enumerate(seats):
-            rr = 16 if name == "club-hall" else 34
+            rr = 16 if name == "dsh-hall" else 34
             g.ellipse([x - rr, y - rr, x + rr, y + rr], outline=red, width=3)
             if labels:
                 g.text((x - 6, y - 14), str(i), font=font, fill=red)
     for sp in d.get("spectatorAreas", []):
         x, y, w, h = sp
         g.rectangle([x, y, x + w, y + h], outline="#2B7FFF", width=3)
+    for poly in d.get("areas", []):
+        g.line(poly + poly[:1], fill=red, width=4)
+    for poly in d.get("watchAreas", []):
+        g.line(poly + poly[:1], fill="#2B7FFF", width=4)
     for key, (x, y) in d.get("points", {}).items():
         rr = 30 if key == "teacher" else 18
         g.ellipse([x - rr, y - rr * 2, x + rr, y], outline=red if key == "teacher" else "#2B7FFF", width=4)
@@ -275,13 +374,30 @@ PROMPTS = {
         "地面是一级一级往后升高的阶梯，每一级的侧面清楚可见；每一级上有一排长长的木制课桌，课桌后面是一排蓝色的座椅，座椅上是空的。"
         "中间一条铺着红地毯的过道把每排分成左右两半。课桌上零星放着书、笔记本和笔。墙上挂着几张彩色的学科海报（海报上不写字），屋顶有一排排吸顶灯。"
     ),
-    "club-hall": (
+    "dsh-hall": (
         "把这张草图画成学校社团活动中心里一间温馨的棋牌活动室。右边那面墙上金色的是一块空白的木牌匾（牌匾上不写字），"
         "墙边有书架、桌游柜和绿植。左边那面墙上浅蓝色的是三扇大窗户。"
         "地上六个深绿色的圆形是六张铺着绿色绒布的圆牌桌，每张桌上放着几叠扑克牌和筹码。每张桌子周围只有三把空着的木椅：左边一把、后面一把、右边一把，"
         "桌子正前方（靠近画面下方的一侧）没有椅子，空着留给观战的人站。木地板，屋顶有暖色的吊灯。"
     ),
-    "club-table": (
+    "poetry-hall": (
+        "把这张草图画成学校社团活动中心里一间古色古香的古诗词社活动室，处处是笔墨和古风的装饰。"
+        "右边那面墙上深绿色的是一块大黑板，黑板上画着一格一格的方格，像一个猜诗句的字谜游戏：前三行的方格分别涂成绿色、黄色和灰色，下面两行是空的白格子，格子里都不写字。"
+        "黑板上沿挂一条红色的中式流苏装饰，黑板槽里放着粉笔。"
+        "屋子中间棕色的长条是一张红木长书案，桌面上铺开一长卷白色宣纸，宣纸上已经写了几列淡淡的、看不清的墨迹，像大家轮流往上接着写诗；"
+        "书案右端放着砚台、墨锭、笔架（上面挂着几支毛笔）和一个笔洗，书案上还压着铜镇纸。"
+        "左边那面墙上浅蓝色的是三扇中式木格花窗，窗下一张矮琴桌上放着一张古琴和一个小香炉；"
+        "窗户右边挂着两幅竖长的山水画和书法挂轴（只画墨色的山水和看不清的墨迹）。前面靠墙立着一扇画着水墨山水的折屏。"
+        "左后角是一个装满线装书和卷轴的木书架；墙角有文竹、兰花和一盆小松树盆景；前右角立着一个大青花瓷瓶，里面插着卷轴。"
+        "屋顶挂着几盏暖色的中式宫灯，地上是木地板，靠墙铺一块素色地毯。"
+    ),
+    "plaza": (
+        "把这张草图画成一所学校校园中心的圆形广场，晴天白天，阳光明亮。中间浅米色的大椭圆是圆形石材铺装广场，"
+        "地面上有一圈圈同心圆的浅色石缝纹样和放射状的分格线，像校园全景图里的广场一样，地面干净空旷。"
+        "四条浅色的步道从广场斜着通向画面四个方向。广场边缘一圈棕色的小块是木制长椅，深色细柱是黑色的复古路灯，"
+        "绿色的圆柱是修剪整齐的圆冠小树，周围是平整的绿色草坪，草坪上点缀几簇小花丛。"
+    ),
+    "dsh-table": (
         "把这张草图画成学校棋牌活动室里一张斗地主牌桌的近景。中间深绿色的大圆是一张铺着绿色绒布的圆牌桌，"
         "桌面正中间摊开一小叠扑克牌，桌边放着几摞彩色筹码和一个计分小本子。桌子周围一共只有三把空着的木椅：左边一把、后面一把、右边一把，"
         "桌子正前方（靠近画面下方的一侧）没有椅子，一共只有三把椅子，不要画第四把，前面空着留给观战的人站。左边墙上浅蓝色的是三扇窗户，墙边有绿植和小柜子，木地板，桌子正上方有一盏暖色的吊灯。"
@@ -306,7 +422,7 @@ def render(name, seeds):
     (scenes.COMFY_INPUT / image).write_bytes(sk.read_bytes())
     raw = ROOT / "sources" / "raw"
     raw.mkdir(parents=True, exist_ok=True)
-    prompt = KEEP + PROMPTS[name] + STYLE
+    prompt = KEEP + PROMPTS[name] + (STYLE.replace("室内光线柔和温暖", "阳光明亮") if name == "plaza" else STYLE)
     for seed in seeds:
         out = raw / f"{name}-flat-{seed}.png"
         out.write_bytes(scenes.comfy(image, prompt, seed))
@@ -321,7 +437,7 @@ def render_i2i(name, seeds, denoise):
     sk = sketch(name)
     image = f"sfb_room_{name}.png"
     (scenes.COMFY_INPUT / image).write_bytes(sk.read_bytes())
-    prompt = PROMPTS[name].replace("把这张草图画成", "") + STYLE
+    prompt = PROMPTS[name].replace("把这张草图画成", "") + (STYLE.replace("室内光线柔和温暖", "阳光明亮") if name == "plaza" else STYLE)
     raw = ROOT / "sources" / "raw"
     for seed in seeds:
         out = raw / f"{name}-i2i{int(denoise * 100)}-{seed}.png"
@@ -329,13 +445,99 @@ def render_i2i(name, seeds, denoise):
         print(out.relative_to(ROOT), flush=True)
 
 
+# ---------------------------------------------------------------- 在定稿上局部加东西
+
+# 只改画面的一块：把这一块（16:10）放大交给 Qwen-Image-Edit，按没改的地方校正颜色，再只把 mask 里的部分贴回去。
+# 牌桌、椅子、座位都在 mask 外面，所以清单坐标不用重量。
+# mask 是贴回去的范围（整张图的像素坐标），墙上的装饰就是“墙和地板交界线以上”。
+EDITS = {
+    "plaza": {
+        "base": "sources/raw/plaza-i2i70-1.png",
+        "crop": (1248, 0, 1664, 260),
+        "feather": 10,
+        "mask": [(1375, 0), (1664, 0), (1664, 76), (1545, 138), (1375, 222)],  # 只到步道上沿，左边让开树影
+        "prompt": (
+            "在这张等距扁平插画的草地正中间加一块学校的公告栏：两根木头立柱撑着一块带木框的白色展板，展板上钉着几张彩色的通知纸"
+            "（红、黄、蓝、绿的小方块，纸上不写字），公告栏在草地上投下一点影子。公告栏立在草地上，不要压到步道。"
+            "其它部分（草地、步道、花丛、广场铺装）保持完全不变，画风、线条和配色与原图一致，画面不要缩放和移动。"
+        ),
+    },
+    "dsh-hall": {
+        "base": "sources/raw/club-hall-i2i70-1.png",
+        "crop": (0, 0, 1664, 1040),
+        "mask": [(0, 0), (1664, 0), (1664, 655), (830, 244), (0, 655)],
+        "prompt": (
+            "这是学校斗地主社的牌桌活动室。请只在两面墙上增加斗地主和扑克牌风格的装饰："
+            "左边墙上三扇窗户之间和上方，挂几幅放大的扑克牌装饰画（牌面只画大大的黑桃、红心、梅花、方块花色和一张小丑牌的图案），"
+            "墙的上沿拉一串三角彩旗，彩旗上印着黑桃、红心、梅花、方块；右边墙上金色牌匾的两侧挂几个扑克筹码造型的圆形挂饰和扇形展开的一手牌装饰。"
+            "牌上和墙上不写任何字母、数字和文字。地板、牌桌、椅子、窗户、书架、柜子、绿植、吊灯和牌匾都保持完全不变，画面不要缩放和移动，画风与原图一致。"
+        ),
+    },
+    "dsh-table": {
+        "base": "sources/raw/club-table-i2i70-1-3chairs-2.png",
+        "crop": (0, 0, 1664, 1040),
+        "mask": [(0, 0), (1664, 0), (1664, 640), (838, 228), (0, 640)],
+        "extra": [(1440, 400), (1590, 400), (1590, 610), (1440, 610)],  # 模型在右墙根添了个小柜子，整个留下
+        "prompt": (
+            "这是学校斗地主社里一张牌桌的近景。请只在两面墙上增加斗地主和扑克牌风格的装饰："
+            "左边墙上窗户的上方拉一串三角彩旗，彩旗上印着黑桃、红心、梅花、方块；窗户之间挂两幅放大的扑克牌装饰画（牌面只画大大的花色图案和一张小丑牌）；"
+            "右边墙上挂一幅扇形展开的一手牌装饰画、几个扑克筹码造型的圆形挂饰，小柜子上放一副扑克牌和一摞筹码。"
+            "牌上和墙上不写任何字母、数字和文字。地板、牌桌、椅子、窗户、绿植、吊灯和小柜子都保持完全不变，画面不要缩放和移动，画风与原图一致。"
+        ),
+    },
+}
+
+
+def decorate(name, seeds):
+    """按 EDITS[name] 在定稿上局部加东西 -> sources/raw/<name>-deco-<种子>.png"""
+    import numpy as np
+    from PIL import ImageFilter
+
+    sys.path.insert(0, str(Path(__file__).parent))
+    import scenes
+
+    e = EDITS[name]
+    base = Image.open(ROOT / e["base"]).convert("RGB")
+    box = e["crop"]
+    crop = base.crop(box)
+    image = f"sfb_edit_{name}.png"
+    crop.resize((W, H), Image.LANCZOS).save(scenes.COMFY_INPUT / image)
+    mask = Image.new("L", base.size, 0)
+    ImageDraw.Draw(mask).polygon(e["mask"], fill=255)
+    if "extra" in e:
+        ImageDraw.Draw(mask).polygon(e["extra"], fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(e.get("feather", 3)))
+    for seed in seeds:
+        raw_path = ROOT / "sources" / "raw" / f"{name}-deco-{seed}-raw.png"
+        if not raw_path.exists():  # 模型原样的输出留着，改 mask 时不用重跑
+            raw_path.write_bytes(scenes.comfy(image, e["prompt"], seed))
+        raw = Image.open(raw_path).convert("RGB")
+        patch = raw.resize(crop.size, Image.LANCZOS)
+        # 用 mask 外面（没打算改的地方）拟合一个线性颜色校正，让贴回去的部分和原图颜色一致
+        a = np.asarray(patch, float).reshape(-1, 3)
+        b = np.asarray(crop, float).reshape(-1, 3)
+        keep = np.asarray(mask.crop(box), float).reshape(-1) < 8
+        X = np.c_[a[keep], np.ones(keep.sum())]
+        coef, *_ = np.linalg.lstsq(X, b[keep], rcond=None)
+        fixed = np.clip(np.c_[a, np.ones(len(a))] @ coef, 0, 255).reshape(crop.size[1], crop.size[0], 3).astype(np.uint8)
+        out = base.copy()
+        full = base.copy()
+        full.paste(Image.fromarray(fixed), box[:2])
+        out = Image.composite(full, base, mask)
+        dst = ROOT / "sources" / "raw" / f"{name}-deco-{seed}.png"
+        out.save(dst)
+        print(dst.relative_to(ROOT), flush=True)
+
+
 # ---------------------------------------------------------------- 定稿插画上的实测坐标
 
 # 定稿插画（像素坐标，画面 1664×1040）。模型没有完全照草图画，所以清单以这里为准。
 FINAL = {
     "classroom": "sources/raw/classroom-i2i70-1.png",
-    "club-hall": "sources/raw/club-hall-i2i70-1.png",
-    "club-table": "sources/raw/club-table-i2i70-1-3chairs-2.png",
+    "dsh-hall": "sources/raw/dsh-hall-deco-2.png",  # club-hall-i2i70-1 加了墙面装饰
+    "dsh-table": "sources/raw/dsh-table-deco-2.png",  # club-table-i2i70-1-3chairs-2 加了墙面装饰
+    "poetry-hall": "sources/raw/poetry-hall-i2i70-2.png",
+    "plaza": "sources/raw/plaza-deco-1.png",  # plaza-i2i70-1 加了公告栏
 }
 
 # 教室：每排椅子的中心线（按蓝色椅子自动检测，见 detect_rows），头像中心沿线均匀排开。
@@ -359,7 +561,7 @@ CLASSROOM_ROWS = [
 ]
 CLASSROOM_TEACHER = (1130, 400)  # 讲台后面
 
-# 社团大厅：6 张桌子的中心（按绿色桌面检测）。每张桌子的椅子摆法一样：左后、右后、左前，右前方空着给观战的人。
+# 斗地主社大厅：6 张桌子的中心（按绿色桌面检测）。每张桌子的椅子摆法一样：左后、右后、左前，右前方空着给观战的人。
 HALL_TABLES = [(750, 434), (963, 548), (480, 579), (1187, 668), (692, 694), (915, 810)]
 HALL_SEATS = [(-95, -18), (68, -22), (-90, 50)]  # 相对桌子中心：0 左后、1 右后、2 左前
 HALL_SPECTATORS = (20, 62, 80, 34)  # 相对桌子中心的观战区 [dx, dy, 宽, 高]
@@ -369,8 +571,37 @@ TABLE_SEATS = [(555, 630), (835, 470), (1120, 625)]
 TABLE_PILE = (835, 590)
 TABLE_SPECTATORS = (690, 815, 290, 70)
 
-AVATAR = {"classroom": 0.016, "club-hall": 0.022, "club-table": 0.05}  # 建议的头像直径，占图宽的比例
-KEYS = {"classroom": "classroom", "club-hall": "clubHall", "club-table": "clubTable"}
+# 古诗词社：书案后面一条站着轮流写的（接龙写诗），黑板前的地毯上站着猜的（Poemle）。
+# 两块都是凸多边形；board 是黑板、paper 是书案上的宣纸（四个角），以后要在上面叠字时用。
+POETRY_ZONES = {
+    "jielong": [(600, 520), (1000, 700), (1060, 660), (660, 480)],
+    "poemle": [(805, 505), (1015, 400), (1330, 558), (1125, 668)],
+}
+POETRY_BOARD = [(1028, 132), (1460, 343), (1455, 510), (1020, 298)]
+POETRY_PAPER = [(570, 548), (898, 672), (880, 700), (560, 575)]
+
+# 广场近景：圆形铺装（中心 833, 537，半轴 706×352）往里收一圈，下沿截在正前方那盏路灯上面。
+PLAZA_CENTER, PLAZA_AXES, PLAZA_BOTTOM = (833, 537), (706, 352), 765
+
+
+def plaza_area():
+    import math
+
+    (cx, cy), (a, b) = PLAZA_CENTER, PLAZA_AXES
+    pts = [(cx + 0.9 * a * math.cos(2 * math.pi * k / 24), cy + 0.9 * b * math.sin(2 * math.pi * k / 24)) for k in range(24)]
+    out = []
+    for i, p in enumerate(pts):  # 用 y = PLAZA_BOTTOM 这条线把多边形截一刀（截完还是凸的）
+        q = pts[(i + 1) % len(pts)]
+        if p[1] <= PLAZA_BOTTOM:
+            out.append(p)
+        if (p[1] - PLAZA_BOTTOM) * (q[1] - PLAZA_BOTTOM) < 0:
+            t = (PLAZA_BOTTOM - p[1]) / (q[1] - p[1])
+            out.append((p[0] + t * (q[0] - p[0]), PLAZA_BOTTOM))
+    return [(round(x), round(y)) for x, y in out]
+
+
+AVATAR = {"classroom": 0.016, "dsh-hall": 0.022, "dsh-table": 0.05, "poetry-hall": 0.03, "plaza": 0.03}  # 建议的头像直径，占图宽的比例
+KEYS = {"classroom": "classroom", "dsh-hall": "dshHall", "dsh-table": "dshTable", "poetry-hall": "poetryHall", "plaza": "plaza"}
 TIMES = {"morning": "06:00-12:00", "afternoon": "12:00-18:00", "evening": "18:00-06:00"}
 
 
@@ -419,18 +650,45 @@ def final_data(name):
         d["teacher"] = pt(*CLASSROOM_TEACHER)
         d["rows"] = [{"from": pt(x1, y1), "to": pt(x2, y2), "seats": n} for x1, y1, x2, y2, n in CLASSROOM_ROWS]
         d["$rows"] = "每段是一排椅子的中心线，学生头像的中心沿线均匀排开（第 k 个在 (k+0.5)/seats 处）。前 8 段是过道左边（每排 8 座），后 8 段是右边（每排 7 座），共 120 座。坐不下的收成 +N。"
-    elif name == "club-hall":
+    elif name == "dsh-hall":
         d["tables"] = [
             {"center": pt(cx, cy), "seats": [pt(cx + dx, cy + dy) for dx, dy in HALL_SEATS], "spectators": box(cx + HALL_SPECTATORS[0], cy + HALL_SPECTATORS[1], *HALL_SPECTATORS[2:])}
             for cx, cy in HALL_TABLES
         ]
         d["$tables"] = "6 张牌桌，seats 依次是 0 左后、1 右后、2 左前；spectators 是观战区 [x, y, 宽, 高]。桌子多于 6 张时显示“还有 N 桌”。"
-    else:
+    elif name == "dsh-table":
         d["seats"] = [pt(*s) for s in TABLE_SEATS]
         d["pile"] = pt(*TABLE_PILE)
         d["spectators"] = box(*TABLE_SPECTATORS)
         d["$seats"] = "seats 依次是 0 左、1 后、2 右；pile 是桌面中间出牌的位置；spectators 是观战区 [x, y, 宽, 高]。"
+    elif name == "poetry-hall":
+        d["zones"] = {k: [[pt(*p) for p in poly]] for k, poly in POETRY_ZONES.items()}
+        d["board"] = [pt(*p) for p in POETRY_BOARD]
+        d["paper"] = [pt(*p) for p in POETRY_PAPER]
+        d["$zones"] = "zones 是学生站着活动的地方，每块是一组凸多边形（顶点 [x, y]，首尾不重复）：jielong 是书案后面轮流往宣纸上写的（接龙写诗），poemle 是黑板前地毯上猜谜的。board 是黑板、paper 是书案上的宣纸，都是四个角，图上没写字。"
+    else:
+        d["polygons"] = [[pt(*p) for p in plaza_area()]]
+        d["$polygons"] = "polygons 是广场上放头像的区域（凸多边形），在圆形铺装里面，避开了正前方的路灯。"
     return d
+
+
+def publish():
+    """定稿：导出 rooms/*.webp 和检查用的叠图，把坐标写进清单的 rooms。"""
+    import json
+
+    overlay = ROOT / "sources" / "overlay"
+    overlay.mkdir(parents=True, exist_ok=True)
+    path = ROOT / "manifest.json"
+    m = json.loads(path.read_text(encoding="utf8"))
+    rooms = {"$comment": m["rooms"]["$comment"]}
+    for name in FINAL:
+        Image.open(ROOT / FINAL[name]).convert("RGB").save(ROOT / "rooms" / f"{name}.webp", "WEBP", quality=85, method=6)
+        final_overlay(name, overlay / f"room-{name}.png")
+        rooms[KEYS[name]] = final_data(name)
+    m["rooms"] = rooms
+    with open(path, "w", encoding="utf8", newline="\n") as f:
+        f.write(json.dumps(m, ensure_ascii=False, indent=2) + "\n")
+    print("rooms ->", ", ".join(KEYS.values()))
 
 
 def final_overlay(name, out):
@@ -448,17 +706,24 @@ def final_overlay(name, out):
             for k in range(n):
                 t = (k + 0.5) / n
                 dot(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)
-    elif name == "club-hall":
+    elif name == "dsh-hall":
         for t in d["tables"]:
             for s in t["seats"]:
                 dot(*s)
             rect_(*t["spectators"])
-    else:
+    elif name == "dsh-table":
         for s in d["seats"]:
             dot(*s)
         rect_(*d["spectators"])
         x, y = d["pile"]
         g.ellipse([x * W - 8, y * H - 8, x * W + 8, y * H + 8], outline="#2B7FFF", width=3)
+    else:
+        polys = [p for ps in d.get("zones", {}).values() for p in ps] + d.get("polygons", [])
+        for poly in polys:
+            g.line([(x * W, y * H) for x, y in poly + poly[:1]], fill="#FF2D55", width=4)
+        for key in ("board", "paper"):
+            if key in d:
+                g.line([(x * W, y * H) for x, y in d[key] + d[key][:1]], fill="#2B7FFF", width=3)
     im.save(out)
     return out
 
@@ -469,8 +734,13 @@ if __name__ == "__main__":
         render_i2i(args[0], [int(x) for x in args[2:]] or [1, 2, 3], float(args[1]))
     elif cmd == "render":  # render 场景 种子...
         render(args[0], [int(x) for x in args[1:]] or [1, 2, 3])
+    elif cmd == "decorate":  # decorate 场景 种子...
+        decorate(args[0], [int(x) for x in args[1:]] or [1, 2])
     elif cmd == "sketch":
         for n in args or list(SCENES):
             print(sketch(n).relative_to(ROOT))
     else:
-        {"diagram": diagram, "check": check}[cmd](args or list(SCENES))
+        if cmd == "publish":
+            publish()
+        else:
+            {"diagram": diagram, "check": check}[cmd](args or list(SCENES))

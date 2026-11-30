@@ -111,6 +111,11 @@ for (const [name, room] of Object.entries(manifest.rooms ?? {})) {
   if (name.startsWith('$')) continue;
   for (const [time, scene] of Object.entries(room.scenes ?? {})) image(`rooms.${name}.scenes.${time}`, scene.image);
   ratios(`rooms.${name}`, room);
+  const areas = [...(room.polygons ?? []).map((p, i) => [`polygons[${i}]`, p])];
+  for (const [zone, polys] of Object.entries(room.zones ?? {})) polys.forEach((p, i) => areas.push([`zones.${zone}[${i}]`, p]));
+  for (const [where, poly] of areas) {
+    if (!convex(poly)) errors.push(`rooms.${name}.${where}: 要是凸多边形（至少三个 [x, y] 顶点，首尾不重复）`);
+  }
 }
 
 for (const dir of ['avatars', 'campus', 'rooms']) {
