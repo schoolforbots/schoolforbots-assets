@@ -5,7 +5,8 @@
   python tools/campus_dorm.py edit [种子...]         编辑模型照草图出图
   python tools/campus_dorm.py compose 种子            把模型画的宿舍楼校正颜色后贴进底图，其余用原图像素
   python tools/campus_dorm.py night 种子              由合成好的白天图换色得到夜景（不用模型）
-  python tools/campus_dorm.py publish 种子            导出 campus/day.webp、night.webp 和检查用的叠图
+  python tools/campus_dorm.py align 种子              把夜景靠上的几栋楼对齐到白天
+  python tools/campus_dorm.py publish 种子            导出 campus/day.webp、night.webp（用对齐后的夜景）和检查用的叠图
   python tools/campus_dorm.py i2i 0.7 [种子...]      图生图，在草图上重画
 
 坐标都是成图上的像素（1664×1040）。楼沿等距方向画：往右下走是 (2, 1)，往左下走是 (-2, 1)。
@@ -353,12 +354,45 @@ def diagram():
     cl.final_overlay(sketch(), cl.OUT / "campus-dorm-diagram.png")
 
 
+# 夜景里靠上的几栋楼和白天差了十几像素（夜景是另画的）。在这些控制点把夜景拉回白天的位置，
+# 控制点之间按反距离加权平滑过渡；画面边上和下半张（宿舍楼一带本来就对齐）钉住不动。
+# 每个点是 (x, y, dx, dy)：白天坐标 (x, y) 处的东西，在夜景里在 (x+dx, y+dy)。偏移是按边缘图逐块匹配量出来的。
+NIGHT_SHIFT = [
+    (265, 200, 12, 13), (180, 120, 12, 13), (380, 110, 12, 13), (150, 290, 12, 13),  # 高中部主楼
+    (535, 330, 5, 5), (420, 400, 4, 4), (650, 260, 5, 5),  # 高中部下面的长楼
+    (980, 190, 0, 15), (880, 110, 0, 15), (1100, 220, 0, 15), (930, 280, 0, 15),  # 初中部
+    (1310, 205, 1, 17), (1180, 160, 1, 16), (1450, 240, 1, 17), (1400, 110, 0, 14),  # 操场和看台
+    (1495, 360, 0, 7),  # 篮球场
+    (250, 485, 0, 0), (773, 466, 0, 0), (1245, 420, 0, 0), (700, 120, 0, 0),  # 已经对齐的
+]
+
+
+def align_night(seed):
+    """把夜景对齐到白天：-> sources/raw/campus-dorm-night-<种子>-aligned.png"""
+    src = ROOT / "sources" / "raw" / f"campus-dorm-night-{seed}.png"
+    n = cv2.imread(str(src))
+    h, w = n.shape[:2]
+    pts = list(NIGHT_SHIFT)
+    pts += [(x, y, 0, 0) for x in range(0, w + 1, 208) for y in (0, h, 620)]
+    pts += [(x, y, 0, 0) for y in range(0, 621, 155) for x in (0, w)]
+    p = np.array(pts, float)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    wt = 1 / (np.sqrt((xx[..., None] - p[:, 0]) ** 2 + (yy[..., None] - p[:, 1]) ** 2) + 1e-3) ** 3
+    dx = (wt * p[:, 2]).sum(-1) / wt.sum(-1)
+    dy = (wt * p[:, 3]).sum(-1) / wt.sum(-1)
+    out = cv2.remap(n, (xx + dx).astype(np.float32), (yy + dy).astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+    dst = src.with_name(f"campus-dorm-night-{seed}-aligned.png")
+    cv2.imwrite(str(dst), out)
+    print(dst.relative_to(ROOT))
+
+
 def publish(seed):
     """定稿：把合成好的白天和夜景导出到 campus/，另存叠了框和标签的检查图。"""
     overlay = ROOT / "sources" / "overlay"
     overlay.mkdir(parents=True, exist_ok=True)
     for name in ("day", "night"):
-        img = Image.open(ROOT / "sources" / "raw" / f"campus-dorm-{name}-{seed}.png").convert("RGB")
+        suffix = "-aligned" if name == "night" else ""
+        img = Image.open(ROOT / "sources" / "raw" / f"campus-dorm-{name}-{seed}{suffix}.png").convert("RGB")
         img.save(ROOT / "campus" / f"{name}.webp", "WEBP", quality=85, method=6)
         cl.final_overlay(img, overlay / f"campus-{name}.png")
 
@@ -399,6 +433,8 @@ if __name__ == "__main__":
         compose(int(rest[0]))
     elif cmd == "night":
         night(int(rest[0]))
+    elif cmd == "align":
+        align_night(int(rest[0]))
     elif cmd == "publish":
         publish(int(rest[0]))
     elif cmd == "i2i":
