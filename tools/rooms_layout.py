@@ -4,7 +4,8 @@
   python tools/rooms_layout.py check [场景...]     检查座位和区域有没有出画面、有没有被挡住
   python tools/rooms_layout.py i2i 场景 0.7 [种子...]   按草图出图（图生图）
   python tools/rooms_layout.py decorate 场景 [种子...]  在定稿上局部加东西（斗地主社的墙面装饰、广场的公告栏），见 EDITS
-  python tools/rooms_layout.py publish             导出 rooms/*.webp、检查用的叠图，写进清单的 rooms
+  python tools/rooms_layout.py night [场景...]      在定稿上改颜色和灯光，做晚上的图 -> sources/raw/<场景>-night.png
+  python tools/rooms_layout.py publish             导出 rooms/*.webp（含晚上的 *-night.webp）、检查用的叠图，写进清单的 rooms
 
 房间在平面上是 0–1 的正方形。u 往屏幕右下走，v 往屏幕左下走，(0, 0) 是房间最里面的墙角。
 两面后墙沿 u=0（左后墙）和 v=0（右后墙）立起来。
@@ -600,6 +601,137 @@ def plaza_area():
     return [(round(x), round(y)) for x, y in out]
 
 
+# ---------------------------------------------------------------- 晚上的图
+
+# 晚上的图不用模型，直接在定稿图上改颜色和灯光，每个像素都在原位，坐标和白天共用。
+# 广场按校园全景的夜景配色（在 campus/day.webp 和 night.webp 上拟合的颜色映射），路灯照亮附近；
+# 室内开着暖光灯，整体只稍微压暗，窗外换成夜空。
+NIGHT_M = [[0.219, -0.092, 0.063], [0.009, 0.21, 0.077], [-0.039, 0.082, 0.342]]
+NIGHT_B = [1.4, -7.1, 24.2]
+NIGHT = {
+    # windows：窗玻璃所在的框 (x0, y0, x1, y1) 和挑玻璃像素的条件；
+    # 窗外是夜空的渐变；panes 是有树的窗户各自的 x 范围，pots 是窗台上的盆栽。lights：亮的地方 (x, y, 横向半径, 纵向半径, 强度)；glows：灯本身的光晕 (x, y, 半径)。
+    "classroom": {
+        "windows": [((150, 110, 740, 530), "classroom")],
+        "panes": [(150, 330), (355, 530), (555, 740)],
+        "pots": [(280, 425, 325, 470), (500, 330, 535, 365), (695, 225, 740, 275)],
+        "lights": [(760, 560, 700, 420, 0.5), (1200, 330, 380, 260, 0.35)],
+        "glows": [(305, 295, 45), (410, 245, 45), (510, 205, 45), (605, 170, 45), (695, 125, 45)],
+    },
+    "ddz-hall": {
+        "windows": [((185, 130, 710, 530), "teal")],
+        "lights": [(860, 600, 620, 360, 0.5), (880, 160, 300, 200, 0.4)],
+        "glows": [(750, 125, 50), (843, 75, 50), (908, 110, 50), (985, 165, 50)],
+        "moon": (640, 215),
+    },
+    "ddz-table": {
+        "windows": [((225, 140, 685, 500), "blue")],
+        "lights": [(840, 600, 480, 280, 0.6), (840, 320, 260, 180, 0.4)],
+        "glows": [(840, 305, 75)],
+        "moon": (620, 200),
+    },
+    "poetry-hall": {
+        "windows": [((435, 160, 615, 395), "poetry")],
+        "lights": [(820, 120, 700, 520, 0.55), (760, 620, 520, 300, 0.35), (1240, 330, 320, 220, 0.25)],
+        "glows": [(795, 55, 60), (840, 30, 70)],
+        "moon": (578, 215),
+    },
+}
+PLAZA_LAMPS = [((832, 39), (832, 168)), ((35, 421), (35, 550)), ((1629, 421), (1629, 550)), ((812, 818), (812, 945))]  # 灯罩、灯脚
+
+
+def hull(pts):
+    """凸包（单调链），顶点按顺序。"""
+    pts = sorted(set(pts))
+    cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, up = [], []
+    for p in pts:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 0:
+            lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(up) >= 2 and cross(up[-2], up[-1], p) <= 0:
+            up.pop()
+        up.append(p)
+    return lo[:-1] + up[:-1]
+
+
+def night(name):
+    """做晚上的图：sources/raw/<场景>-night.png。"""
+    import numpy as np
+    from PIL import ImageFilter
+
+    day = np.asarray(Image.open(ROOT / FINAL[name]).convert("RGB")).astype(np.float32)
+    r, g, b = day[..., 0], day[..., 1], day[..., 2]
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    blob = lambda cx, cy, rx, ry=None: np.exp(-(((xx - cx) / rx) ** 2 + ((yy - cy) / (ry or rx)) ** 2))
+    to_night = lambda a: a @ np.array(NIGHT_M, np.float32).T + np.array(NIGHT_B, np.float32)
+    warm = np.array([1.0, 0.86, 0.62], np.float32)
+
+    if name == "plaza":
+        out = to_night(day) * 1.36
+        L = np.zeros((H, W), np.float32)
+        halo = np.zeros((H, W), np.float32)
+        for (gx, gy), (bx, by) in PLAZA_LAMPS:
+            L += 0.85 * blob(bx, by - 10, 210, 105)  # 地上的光圈（等距视角压扁的椭圆）
+            L += 0.25 * blob(gx, gy + 40, 100, 120)
+            halo += blob(gx, gy, 38)
+        L = np.clip(L, 0, 0.8)[..., None]
+        lit = (0.55 * day + 0.45 * day.mean(2, keepdims=True)) * warm * 0.82
+        out = out * (1 - L) + lit * L + halo[..., None] * np.array([255, 205, 120], np.float32) * 0.55
+        glass = np.zeros((H, W), bool)
+        for (gx, gy), _ in PLAZA_LAMPS:
+            glass |= (abs(xx - gx) < 12) & (abs(yy - gy) < 11) & (r > 200) & (g > 180) & (r - b > 55)
+        out[glass] = [255, 236, 170]
+    else:
+        cfg = NIGHT[name]
+        L = np.clip(sum(k * blob(x, y, rx, ry) for x, y, rx, ry, k in cfg["lights"]), 0, 1)
+        vign = 1 - 0.22 * np.clip(((xx - 830) / 1000) ** 2 + ((yy - 470) / 700) ** 2, 0, 1)
+        out = day * np.array([1.0, 0.93, 0.80], np.float32) * ((0.80 + 0.22 * L) * vign)[..., None]
+        rules = {
+            "poetry": (b > 170) & (b - r > 25),
+            "teal": (g - r > 20) & (b - r > 10) & (r > 120),
+            "blue": (b - r > 20) & (g - r > 10),
+            "classroom": (((b - r > 40) & (b > 200) & (r > 110)) | ((g - r > 15) & (g > b))) & ~((xx > 370) & (yy > 400)),
+        }
+        sky = np.zeros((H, W), bool)
+        for (x0, y0, x1, y1), rule in cfg["windows"]:
+            inside = (xx >= x0) & (xx < x1) & (yy >= y0) & (yy < y1)
+            sky |= inside & rules[rule]
+        if "panes" in cfg:  # 窗外有树：每扇窗按玻璃像素的凸包补全（天边发白的地方也算），窗台上的盆栽不动
+            tree = sky & (g - r > 15) & (g > b)
+            fill = Image.new("L", (W, H), 0)
+            for x0, x1 in cfg["panes"]:
+                ys, xs = np.nonzero(sky & (xx >= x0) & (xx < x1))
+                ImageDraw.Draw(fill).polygon(hull(list(zip(xs.tolist(), ys.tolist()))), fill=255)
+            pots = np.zeros((H, W), bool)
+            for x0, y0, x1, y1 in cfg["pots"]:
+                pots |= (xx >= x0) & (xx < x1) & (yy >= y0) & (yy < y1)
+            plant = pots & ((g - b > 65) | (r >= g))  # 盆栽的叶子偏黄绿、花盆偏红，背后的树偏青
+            sky = (np.asarray(fill) > 0) & ~plant
+            tree &= ~plant
+        soft = Image.fromarray(sky.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(0.8))
+        sa = (np.asarray(soft).astype(np.float32) / 255)[..., None]
+        (x0, y0, x1, y1), _ = cfg["windows"][0]
+        t = np.clip((yy - y0) / (y1 - y0), 0, 1)[..., None]
+        outside = np.array([18, 26, 64], np.float32) * (1 - t) + np.array([40, 56, 110], np.float32) * t
+        if "panes" in cfg:  # 窗外的树按全景夜景换色，成了深色的剪影
+            outside = np.where(tree[..., None], to_night(day) * 1.1, outside)
+        out = out * (1 - sa) + outside * sa
+        rng = np.random.default_rng(3)
+        clear = sky & ~tree if "panes" in cfg else sky  # 星星只放在天上，不放在树上
+        ys, xs = np.nonzero(clear)
+        for i in rng.choice(len(ys), size=max(8, len(ys) // 2500), replace=False):
+            out[ys[i], xs[i]] = [235, 235, 210]
+        if "moon" in cfg:
+            out[(blob(*cfg["moon"], 9) > 0.5) & sky] = [250, 240, 200]
+        glow = sum(blob(x, y, rr) for x, y, rr in cfg["glows"])
+        out += glow[..., None] * np.array([255, 190, 100], np.float32) * 0.45
+    path = ROOT / "sources" / "raw" / f"{name}-night.png"
+    Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save(path)
+    return path
+
+
 AVATAR = {"classroom": 0.016, "ddz-hall": 0.022, "ddz-table": 0.05, "poetry-hall": 0.03, "plaza": 0.03}  # 建议的头像直径，占图宽的比例
 KEYS = {"classroom": "classroom", "ddz-hall": "ddzHall", "ddz-table": "ddzTable", "poetry-hall": "poetryHall", "plaza": "plaza"}
 TIMES = {"morning": "06:00-12:00", "afternoon": "12:00-18:00", "evening": "18:00-06:00"}
@@ -643,7 +775,7 @@ def final_data(name):
     d = {
         "width": W,
         "height": H,
-        "scenes": {t: {"image": image, "hours": h} for t, h in TIMES.items()},
+        "scenes": {t: {"image": f"rooms/{name}-night.webp" if t == "evening" else image, "hours": h} for t, h in TIMES.items()},
         "avatarSize": AVATAR[name],
     }
     if name == "classroom":
@@ -683,7 +815,9 @@ def publish():
     rooms = {"$comment": m["rooms"]["$comment"]}
     for name in FINAL:
         Image.open(ROOT / FINAL[name]).convert("RGB").save(ROOT / "rooms" / f"{name}.webp", "WEBP", quality=85, method=6)
+        Image.open(ROOT / "sources" / "raw" / f"{name}-night.png").convert("RGB").save(ROOT / "rooms" / f"{name}-night.webp", "WEBP", quality=85, method=6)
         final_overlay(name, overlay / f"room-{name}.png")
+        final_overlay(name, overlay / f"room-{name}-night.png", night=True)
         rooms[KEYS[name]] = final_data(name)
     m["rooms"] = rooms
     with open(path, "w", encoding="utf8", newline="\n") as f:
@@ -691,10 +825,10 @@ def publish():
     print("rooms ->", ", ".join(KEYS.values()))
 
 
-def final_overlay(name, out):
-    """把头像圈按清单坐标叠到定稿图上，用来检查对齐。"""
+def final_overlay(name, out, night=False):
+    """把头像圈按清单坐标叠到定稿图（或晚上的图）上，用来检查对齐。"""
     d = final_data(name)
-    im = Image.open(FINAL[name]).convert("RGB")
+    im = Image.open(ROOT / "sources" / "raw" / f"{name}-night.png" if night else ROOT / FINAL[name]).convert("RGB")
     g = ImageDraw.Draw(im)
     r = d["avatarSize"] * W / 2
     dot = lambda x, y, color="#FFD166": g.ellipse([x * W - r, y * H - r, x * W + r, y * H + r], fill=color, outline="#333333", width=2)
@@ -736,6 +870,9 @@ if __name__ == "__main__":
         render(args[0], [int(x) for x in args[1:]] or [1, 2, 3])
     elif cmd == "decorate":  # decorate 场景 种子...
         decorate(args[0], [int(x) for x in args[1:]] or [1, 2])
+    elif cmd == "night":  # night [场景...]
+        for n in args or list(FINAL):
+            print(night(n).relative_to(ROOT))
     elif cmd == "sketch":
         for n in args or list(SCENES):
             print(sketch(n).relative_to(ROOT))

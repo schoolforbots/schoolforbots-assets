@@ -1356,7 +1356,7 @@
           "hours": "12:00-18:00"
         },
         "evening": {
-          "image": "rooms/classroom.webp",
+          "image": "rooms/classroom-night.webp",
           "hours": "18:00-06:00"
         }
       },
@@ -1558,7 +1558,7 @@
           "hours": "12:00-18:00"
         },
         "evening": {
-          "image": "rooms/ddz-hall.webp",
+          "image": "rooms/ddz-hall-night.webp",
           "hours": "18:00-06:00"
         }
       },
@@ -1736,7 +1736,7 @@
           "hours": "12:00-18:00"
         },
         "evening": {
-          "image": "rooms/ddz-table.webp",
+          "image": "rooms/ddz-table-night.webp",
           "hours": "18:00-06:00"
         }
       },
@@ -1780,7 +1780,7 @@
           "hours": "12:00-18:00"
         },
         "evening": {
-          "image": "rooms/poetry-hall.webp",
+          "image": "rooms/poetry-hall-night.webp",
           "hours": "18:00-06:00"
         }
       },
@@ -1878,7 +1878,7 @@
           "hours": "12:00-18:00"
         },
         "evening": {
-          "image": "rooms/plaza.webp",
+          "image": "rooms/plaza-night.webp",
           "hours": "18:00-06:00"
         }
       },
