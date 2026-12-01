@@ -1,9 +1,9 @@
-"""室内场景的布局：教室（阶梯教室）、斗地主社大厅（6 张牌桌）、牌桌近景、古诗词社活动室、广场近景。等距视角，和校园全景一致。
+"""室内场景的布局：教室（阶梯教室）、斗地主社大厅（6 张牌桌）、牌桌近景、古诗词社活动室、广场近景、图书馆、绘画社活动室。等距视角，和校园全景一致。
 
   python tools/rooms_layout.py diagram [场景...]   白模示意图 -> sources/layouts/<场景>-diagram.png
   python tools/rooms_layout.py check [场景...]     检查座位和区域有没有出画面、有没有被挡住
   python tools/rooms_layout.py i2i 场景 0.7 [种子...]   按草图出图（图生图）
-  python tools/rooms_layout.py decorate 场景 [种子...]  在定稿上局部加东西（斗地主社的墙面装饰、广场的公告栏），见 EDITS
+  python tools/rooms_layout.py decorate 场景 [种子...]  在定稿上局部加东西（斗地主社的墙面装饰、广场的公告栏、图书馆的书架），见 EDITS
   python tools/rooms_layout.py night [场景...]      在定稿上改颜色和灯光，做晚上的图 -> sources/raw/<场景>-night.png
   python tools/rooms_layout.py publish             导出 rooms/*.webp（含晚上的 *-night.webp）、检查用的叠图，写进清单的 rooms
 
@@ -222,12 +222,94 @@ def plaza():
     }
 
 
+def library():
+    """图书馆：两面墙边是书架，后面两排独立书架；左前是阅览区（两张长桌，每张 6 把椅子），
+    右边是咖啡区（右墙边吧台 + 4 张小圆咖啡桌，每张 2 把椅子，下面铺一块地毯）。"""
+    blocks = []
+    blocks.append((rect(0.03, 0.01, 0.52, 0.07), 0, 170, "#8A5A34"))  # 右后墙的靠墙书架
+    blocks.append((rect(0.01, 0.60, 0.06, 0.38), 0, 150, "#8A5A34"))  # 左墙前半段的靠墙书架
+    for v in (0.14, 0.27):  # 后面两排独立书架（沿 u 方向）
+        blocks.append((rect(0.10, v, 0.30, 0.05), 0, 95, "#9A6B3F"))
+    blocks.append((rect(0.64, 0.02, 0.33, 0.10), 0, 34, "#6B4A2E"))  # 咖啡吧台
+    blocks.append((rect(0.70, 0.04, 0.05, 0.05), 34, 20, "#4A4A4A"))  # 咖啡机
+    reading, cafe = [], []
+    for u0 in (0.15, 0.40):  # 阅览长桌（沿 v 方向），两边各 3 把椅子
+        blocks.append((rect(u0, 0.50, 0.10, 0.44), 0, 22, "#C8915A"))
+        for v in (0.58, 0.72, 0.86):
+            for cu in (u0 - 0.035, u0 + 0.135):
+                blocks.append((rect(cu - 0.022, v - 0.022, 0.044, 0.044), 0, 10, "#3F6FB5"))
+                reading.append(iso(cu, v, 30))
+    for u, v in ((0.70, 0.34), (0.90, 0.50), (0.70, 0.66), (0.90, 0.82)):  # 小圆咖啡桌，每张 3 把椅子：后、左前、右前
+        blocks.append((ellipse(u, v, 0.045), 0, 20, "#E8D2A8"))
+        seats, _ = _table(u, v, 0.045, 0, k=1.6)
+        for x, y in seats:
+            cu, cv = inv(x, y)
+            blocks.append((ellipse(cu, cv, 0.025, 12), 0, 10, "#B5525A"))
+            cafe.append(iso(cu, cv, 28))
+    rug = [(0.60, 0.22), (1.02, 0.22), (1.02, 0.96), (0.60, 0.96)]
+    return {
+        "label": "图书馆（阅览区 12 座 + 咖啡区 12 座）",
+        "walls": {"left": "#EFE6D8", "right": "#F5EDE0"},
+        "floor": "#C9A57E",
+        "aisle": (rug, "#D8C3A0"),
+        "wallItems": [("right", 0.66, 0.94, 0.45, 0.85, "#3B3B3B")],  # 吧台上方的菜单黑板（不写字）
+        "windows": [("left", 0.08, 0.52)],
+        "blocks": blocks,
+        "seatGroups": {"reading": reading, "cafe": cafe},
+    }
+
+
+def art_room():
+    """绘画社活动室，两块活动区：
+    - 写生区：静物台靠左，画架排成两道弧面朝它，每个画架后面一张小凳，学生坐凳子上，画布朝着学生（也朝着看图的人）。
+    - 赏画区：右后墙正中挂一幅大画，画前铺一块地毯，学生站着看画、点评。"""
+    c = (0.22, 0.44)
+    blocks = [(ellipse(*c, 0.08), 0, 30, "#E9E1D2"), (ellipse(*c, 0.025, 12), 30, 26, "#4F7FA8")]  # 静物台和花瓶
+    blocks.append((rect(0.01, 0.02, 0.07, 0.20), 0, 90, "#9A6B3F"))  # 左后角的颜料柜
+    blocks.append((rect(0.88, 0.02, 0.10, 0.08), 0, 36, "#A7B4BE"))  # 右墙前头的洗笔池
+    gallery = [(0.36, 0.06), (0.80, 0.06), (0.80, 0.24), (0.36, 0.24)]  # 赏画区的地毯
+    seats, canvases = [], []
+    for r, n in ((0.26, 5), (0.52, 10)):
+        for k in range(n):
+            t = math.radians(-10 + 112 * (k + 0.5) / n)
+            du, dv = math.cos(t), math.sin(t)
+            eu, ev = c[0] + r * du, c[1] + r * dv  # 画架
+            tu, tv = -dv, du  # 画布的横向
+            w, d = 0.035, 0.006
+            panel = [(eu + s * w * tu + q * d * du, ev + s * w * tv + q * d * dv) for s, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            blocks.append((panel, 22, 46, "#FAFAF5"))
+            blocks.append((rect(eu - 0.006, ev - 0.006, 0.012, 0.012), 0, 22, "#9A6B3F"))  # 画架腿
+            su, sv = eu + 0.055 * du + 0.04 * tu, ev + 0.055 * dv + 0.04 * tv  # 小凳，在画架后面偏一点，人不挡画布
+            blocks.append((ellipse(su, sv, 0.018, 10), 0, 14, "#C8915A"))
+            seats.append(iso(su, sv, 30))
+            face = [iso(eu + s * w * tu + d * du, ev + s * w * tv + d * dv, z) for s, z in ((-1, 68), (1, 68), (1, 22), (-1, 22))]
+            canvases.append(face)
+    return {
+        "label": "绘画社（写生区 15 个画架 + 赏画区）",
+        "walls": {"left": "#A9C2A8", "right": "#C9785A"},  # 左墙灰绿色，右墙红砖
+        "floor": "#CBB08A",
+        "wallItems": [
+            ("right", 0.36, 0.80, 0.28, 0.92, "#B8893E"), ("right", 0.38, 0.78, 0.62, 0.88, "#9FD0EE"),  # 画框和一幅挂起来的大画：天、
+            ("right", 0.38, 0.78, 0.46, 0.62, "#5E8C6A"), ("right", 0.38, 0.78, 0.32, 0.46, "#4F8FC0"),  # 远山、湖水
+            ("right", 0.66, 0.74, 0.32, 0.66, "#E79AB8"),  # 湖边开花的树
+            ("left", 0.03, 0.25, 0.50, 0.95, "#C49A6C"),  # 颜料柜上方的软木板，钉着学生的小画
+        ],
+        "aisle": (gallery, "#4F6E9A"),
+        "watchAreas": [[iso(u, v) for u, v in gallery]],
+        "windows": [("left", 0.30, 0.80)],
+        "blocks": blocks,
+        "seatGroups": {"easels": seats},
+        "canvases": canvases,
+        "canvasArt": canvases,
+    }
+
+
 def screen_box(pts):
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
     return (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
 
 
-SCENES = {"classroom": classroom, "ddz-hall": club_hall, "ddz-table": club_table, "poetry-hall": poetry_hall, "plaza": plaza}
+SCENES = {"classroom": classroom, "ddz-hall": club_hall, "ddz-table": club_table, "poetry-hall": poetry_hall, "plaza": plaza, "library": library, "art-room": art_room}
 
 
 # ---------------------------------------------------------------- 画图
@@ -299,6 +381,15 @@ def draw_rest(name, d, g, img, font, labels, markers):
     order = d["blocks"] if d.get("ordered") else sorted(d["blocks"], key=lambda b: sum(u + v for u, v in b[0]) / len(b[0]))
     for poly, base, height, color in order:
         prism(g, poly, base, height, color)
+    for k, face in enumerate(d.get("canvasArt", [])):  # 画布上画了一半的画：上半截天色、下半截地色，中间一团花或水果
+        (x0, y0), (x1, y1), (x2, y2), (x3, y3) = face  # 左上、右上、右下、左下
+        lerp = lambda s_, t: (x0 + (x1 - x0) * s_ + (x3 - x0) * t, y0 + (y1 - y0) * s_ + (y3 - y0) * t)
+        sky, ground, blob_ = [("#8EC5E8", "#7DB65A", "#E85A4F"), ("#F2C14E", "#6A4C9C", "#3E8EDE"), ("#F4A261", "#2A9D8F", "#E76F51")][k % 3]
+        done = 0.55 + 0.35 * ((k * 7) % 5) / 4  # 画到哪儿了：右边留一截白底
+        quad = lambda s0, s1, t0, t1: [lerp(s0, t0), lerp(s1, t0), lerp(s1, t1), lerp(s0, t1)]
+        g.polygon(quad(0.06, done, 0.08, 0.55), fill=sky)
+        g.polygon(quad(0.06, done, 0.55, 0.92), fill=ground)
+        g.polygon(quad(0.25, 0.45, 0.30, 0.70), fill=blob_)
     if not markers:
         return img
     red = "#E5484D"
@@ -317,6 +408,12 @@ def draw_rest(name, d, g, img, font, labels, markers):
         g.line(poly + poly[:1], fill=red, width=4)
     for poly in d.get("watchAreas", []):
         g.line(poly + poly[:1], fill="#2B7FFF", width=4)
+    for i, (group, seats) in enumerate(d.get("seatGroups", {}).items()):
+        color = (red, "#2B7FFF")[i % 2]
+        for x, y in seats:
+            g.ellipse([x - 20, y - 20, x + 20, y + 20], outline=color, width=3)
+    for face in d.get("canvases", []):
+        g.line(face + face[:1], fill="#2B7FFF", width=2)
     for key, (x, y) in d.get("points", {}).items():
         rr = 30 if key == "teacher" else 18
         g.ellipse([x - rr, y - rr * 2, x + rr, y], outline=red if key == "teacher" else "#2B7FFF", width=4)
@@ -341,6 +438,7 @@ def check(names):
         pts = [(x, y) for row in d.get("rows", []) for x, y in (row[0:2], row[2:4])]
         pts += [tuple(p) for seats in d.get("tables", []) for p in seats]
         pts += list(d.get("points", {}).values())
+        pts += [p for seats in d.get("seatGroups", {}).values() for p in seats]
         for x, y in pts:
             if not (30 <= x <= W - 30 and 30 <= y <= H - 30):
                 bad.append(f"{name}: 点 ({x:.0f}, {y:.0f}) 太靠近画面边缘")
@@ -398,6 +496,27 @@ PROMPTS = {
         "四条浅色的步道从广场斜着通向画面四个方向。广场边缘一圈棕色的小块是木制长椅，深色细柱是黑色的复古路灯，"
         "绿色的圆柱是修剪整齐的圆冠小树，周围是平整的绿色草坪，草坪上点缀几簇小花丛。"
     ),
+    "library": (
+        "把这张草图画成学校里一间温馨明亮的图书馆。右后墙左半段和左墙前半段棕色的高块是很高的开放式木书架，没有柜门，从上到下每一层都塞满五颜六色的书；"
+        "后面两排矮一些的棕色长块是双面的开放式独立书架，每一层也都塞满了书，书架侧面靠着小梯子。左边墙上浅蓝色的是三扇大窗户，窗外是蓝天和绿树，阳光照进来。"
+        "左前方两张浅棕色的长条是木制阅览长桌，桌上有绿色的台灯、摊开的书和几摞书，每张桌子两边各三把蓝色软垫木椅（每张桌子一共六把），椅子上是空的。"
+        "右边是咖啡角：右墙边深棕色的长块是咖啡吧台，台上有一台咖啡机、几个杯子和一小盘点心，吧台上方的墙上挂着一块空白的小黑板菜单（不写字）；"
+        "浅色地毯上是四张浅色的小圆咖啡桌，桌上放着咖啡杯，每张桌子周围三把红色的圆软椅，椅子上是空的。"
+        "角落里有绿植，屋顶挂着暖色的吊灯，木地板。"
+    ),
+    "art-room": (
+        "把这张草图画成学校社团活动中心里一间明亮的绘画社活动室。"
+        "左边那片是写生区：中间偏左浅色的圆台是静物台，上面铺着白色桌布，放着一个蓝色花瓶插着鲜花、一盘苹果和橙子、一个白色石膏几何体。"
+        "静物台周围白色的方块是十五个木画架，每个画架上夹着一块画布，每块画布上都已经画了一半的彩色写生：鲜艳的颜料笔触画出花瓶、鲜花和水果的轮廓，"
+        "每块画的颜色和进度都不一样；画架的横档上放着调色板和几支画笔，有的凳子旁边放着颜料管；每个画架旁边放着一张空着的圆木凳。"
+        "右边那面墙是暖红色的砖墙，正中金色的长框是一幅已经完成的、色彩鲜艳的风景油画（蓝天白云、远山、湖水和岸边开花的树），"
+        "用两根细挂绳从墙顶的黑色挂画轨上挂下来，画框上方有一盏小射灯照着它；"
+        "大画前面的地上铺着一块深蓝色的长方形地毯，和木地板明显区分开，是站着看画的地方，地毯上什么都不放。"
+        "左边那面墙刷成柔和的灰绿色，下半截是浅色木护墙板，墙上浅蓝色的是三扇大窗户，阳光照进来；"
+        "左后角棕色的柜子是颜料柜，上面摆着颜料管、调色盘、笔筒和石膏像，柜子上方的墙上是一块软木板，钉满了学生画的小幅彩色画和速写；"
+        "墙上还零星挂着几幅小画，墙顶拉着一串彩色小旗。右边墙角灰色的是洗笔池，上面插着刷子。"
+        "地板上有几点颜料的痕迹，屋顶有明亮的吸顶灯。"
+    ),
     "ddz-table": (
         "把这张草图画成学校棋牌活动室里一张斗地主牌桌的近景。中间深绿色的大圆是一张铺着绿色绒布的圆牌桌，"
         "桌面正中间摊开一小叠扑克牌，桌边放着几摞彩色筹码和一个计分小本子。桌子周围一共只有三把空着的木椅：左边一把、后面一把、右边一把，"
@@ -452,6 +571,20 @@ def render_i2i(name, seeds, denoise):
 # 牌桌、椅子、座位都在 mask 外面，所以清单坐标不用重量。
 # mask 是贴回去的范围（整张图的像素坐标），墙上的装饰就是“墙和地板交界线以上”。
 EDITS = {
+    "library": {
+        "base": "sources/raw/library-i2i70-6.png",
+        "crop": (0, 0, 1664, 1040),
+        "mask": [(785, 85), (1265, 285), (1265, 500), (1205, 500), (1025, 410), (790, 300)],  # 右后墙的大柜子
+        # 只贴回书架（提示词里第二处改动没用上）。最里面那张咖啡桌只有两把椅子：模型补的那把颜色不对，改成把中间那张桌子后面的椅子原样复制过去（同样在桌子后面）。
+        # (源框 x0, y0, x1, y1), 平移 (dx, dy), 保留目标原样的框（前面那把椅子）
+        "clone": [((1128, 712, 1186, 792), (43, -160), (1187, 618, 1245, 698))],
+        "prompt": (
+            "这是学校图书馆的等距扁平插画。请只改两处："
+            "一、右后墙那排关着柜门的高大木柜，改成没有柜门的开放式书架，从上到下每一层都塞满五颜六色的书，书架的位置、大小和轮廓不变；"
+            "二、右边地毯上最里面那张小圆咖啡桌现在只有两把红色圆软椅，在桌子后面再加一把一样的红色圆软椅，让这张桌子一共有三把椅子。"
+            "其它所有东西（阅览桌、蓝色椅子、窗户、独立书架、吧台、别的咖啡桌和椅子、地毯、吊灯）保持完全不变，画面不要缩放和移动，画风与原图一致。"
+        ),
+    },
     "plaza": {
         "base": "sources/raw/plaza-i2i70-1.png",
         "crop": (1248, 0, 1664, 260),
@@ -525,6 +658,16 @@ def decorate(name, seeds):
         full = base.copy()
         full.paste(Image.fromarray(fixed), box[:2])
         out = Image.composite(full, base, mask)
+        for (x0, y0, x1, y1), (dx, dy), keep in e.get("clone", []):  # 从图上别处原样复制一件东西（只取红色的椅面和深色的椅腿）
+            src = np.asarray(out.crop((x0, y0, x1, y1))).astype(int)
+            r_, g_, b_ = src[..., 0], src[..., 1], src[..., 2]
+            alpha = (r_ - g_ > 60) | ((r_ < 130) & (g_ < 100) & (b_ < 90))
+            dst_box = (x0 + dx, y0 + dy, x1 + dx, y1 + dy)
+            yy, xx = np.mgrid[dst_box[1]:dst_box[3], dst_box[0]:dst_box[2]]
+            alpha &= ~((xx >= keep[0]) & (xx < keep[2]) & (yy >= keep[1]) & (yy < keep[3]))
+            cur = np.asarray(out.crop(dst_box)).copy()
+            cur[alpha] = src[alpha]
+            out.paste(Image.fromarray(cur.astype(np.uint8)), dst_box[:2])
         dst = ROOT / "sources" / "raw" / f"{name}-deco-{seed}.png"
         out.save(dst)
         print(dst.relative_to(ROOT), flush=True)
@@ -539,6 +682,8 @@ FINAL = {
     "ddz-table": "sources/raw/ddz-table-deco-2.png",  # club-table-i2i70-1-3chairs-2 加了墙面装饰
     "poetry-hall": "sources/raw/poetry-hall-i2i70-2.png",
     "plaza": "sources/raw/plaza-deco-1.png",  # plaza-i2i70-1 加了公告栏
+    "library": "sources/raw/library-deco-2.png",  # library-i2i70-6 右后墙的柜子改成书架，最里面那张咖啡桌补了一把椅子
+    "art-room": "sources/raw/art-room-i2i60-26.png",
 }
 
 # 教室：每排椅子的中心线（按蓝色椅子自动检测，见 detect_rows），头像中心沿线均匀排开。
@@ -583,6 +728,21 @@ POETRY_PAPER = [(570, 548), (898, 672), (880, 700), (560, 575)]
 
 # 广场近景：圆形铺装（中心 833, 537，半轴 706×352）往里收一圈，下沿截在正前方那盏路灯上面。
 PLAZA_CENTER, PLAZA_AXES, PLAZA_BOTTOM = (833, 537), (706, 352), 765
+
+# 图书馆：阅览区 11 把蓝椅子（模型少画了一把），咖啡区 3 张小圆桌各 3 把红椅子（模型少画了一张桌子）。头像中心在椅子上。
+LIBRARY_SEATS = {
+    "reading": [(235, 605), (322, 555), (440, 495), (400, 680), (435, 708), (505, 625), (540, 650), (605, 570), (585, 770), (680, 728), (777, 672)],
+    "cafe": [(836, 905), (931, 836), (960, 899), (1064, 791), (1104, 599), (1160, 725), (1192, 789), (1203, 565), (1216, 636)],
+}
+
+# 绘画社：写生区 15 张凳子（里圈 5、外圈 10，从左到右），头像中心在凳子上方；赏画区是大画前的地毯；painting 是大画（画框四个角），可以点。
+ART_EASELS = [
+    (384, 608), (484, 652), (612, 672), (744, 668), (866, 648),
+    (138, 672), (214, 720), (314, 764), (418, 792), (546, 812), (664, 812), (786, 812), (910, 792), (1020, 756), (1114, 720),
+]
+ART_STOOL_UP = 25  # 头像中心比凳面高这么多
+ART_GALLERY = [(945, 480), (1068, 422), (1392, 585), (1275, 647)]
+ART_PAINTING = [(1115, 187), (1452, 357), (1450, 506), (1117, 322)]
 
 
 def plaza_area():
@@ -629,6 +789,19 @@ NIGHT = {
         "lights": [(840, 600, 480, 280, 0.6), (840, 320, 260, 180, 0.4)],
         "glows": [(840, 305, 75)],
         "moon": (620, 200),
+    },
+    "library": {
+        "windows": [((420, 95, 530, 455), "trees"), ((530, 95, 645, 400), "trees"), ((645, 95, 760, 350), "trees")],  # 窗下沿是斜的，右边那扇下面挨着书架（书脊也是蓝的）
+        "panes": [(420, 530), (530, 645), (645, 760)],
+        "pots": [],
+        "lights": [(500, 640, 480, 300, 0.5), (1100, 720, 420, 280, 0.45), (980, 220, 320, 200, 0.35)],
+        "glows": [(900, 110, 45), (1055, 100, 50)],
+    },
+    "art-room": {
+        "windows": [((225, 190, 580, 490), "blue")],
+        "lights": [(640, 690, 600, 300, 0.5), (1280, 360, 320, 240, 0.5)],
+        "glows": [(1210, 178, 40)],
+        "moon": (535, 240),
     },
     "poetry-hall": {
         "windows": [((435, 160, 615, 395), "poetry")],
@@ -692,6 +865,7 @@ def night(name):
             "poetry": (b > 170) & (b - r > 25),
             "teal": (g - r > 20) & (b - r > 10) & (r > 120),
             "blue": (b - r > 20) & (g - r > 10),
+            "trees": ((b - r > 40) & (b > 200) & (r > 110)) | ((g - r > 15) & (g > b)),
             "classroom": (((b - r > 40) & (b > 200) & (r > 110)) | ((g - r > 15) & (g > b))) & ~((xx > 370) & (yy > 400)),
         }
         sky = np.zeros((H, W), bool)
@@ -732,8 +906,8 @@ def night(name):
     return path
 
 
-AVATAR = {"classroom": 0.016, "ddz-hall": 0.022, "ddz-table": 0.05, "poetry-hall": 0.03, "plaza": 0.03}  # 建议的头像直径，占图宽的比例
-KEYS = {"classroom": "classroom", "ddz-hall": "ddzHall", "ddz-table": "ddzTable", "poetry-hall": "poetryHall", "plaza": "plaza"}
+AVATAR = {"classroom": 0.016, "ddz-hall": 0.022, "ddz-table": 0.05, "poetry-hall": 0.03, "plaza": 0.03, "library": 0.026, "art-room": 0.026}  # 建议的头像直径，占图宽的比例
+KEYS = {"classroom": "classroom", "ddz-hall": "ddzHall", "ddz-table": "ddzTable", "poetry-hall": "poetryHall", "plaza": "plaza", "library": "library", "art-room": "artRoom"}
 TIMES = {"morning": "06:00-12:00", "afternoon": "12:00-18:00", "evening": "18:00-06:00"}
 
 
@@ -798,6 +972,14 @@ def final_data(name):
         d["board"] = [pt(*p) for p in POETRY_BOARD]
         d["paper"] = [pt(*p) for p in POETRY_PAPER]
         d["$zones"] = "zones 是学生站着活动的地方，每块是一组凸多边形（顶点 [x, y]，首尾不重复）：jielong 是书案后面轮流往宣纸上写的（接龙写诗），poemle 是黑板前地毯上猜谜的。board 是黑板、paper 是书案上的宣纸，都是四个角，图上没写字。"
+    elif name == "library":
+        d["seats"] = {k: [pt(*p) for p in v] for k, v in LIBRARY_SEATS.items()}
+        d["$seats"] = "seats 是头像中心（坐在椅子上），分两块活动区：reading 是阅览长桌（11 座），cafe 是咖啡角的小圆桌（3 张桌子各 3 座）。坐不下的收成 +N。"
+    elif name == "art-room":
+        d["seats"] = {"easels": [pt(x, y - ART_STOOL_UP) for x, y in ART_EASELS]}
+        d["zones"] = {"gallery": [[pt(*p) for p in ART_GALLERY]]}
+        d["painting"] = [pt(*p) for p in ART_PAINTING]
+        d["$seats"] = "两块活动区：seats.easels 是写生区 15 个画架后面的凳子（头像中心，前 5 个是里圈、后 10 个是外圈，各自从左到右）；zones.gallery 是大画前的地毯，站着看画的地方（凸多边形）。painting 是墙上那幅大画的四个角，可以做成点击区域。"
     else:
         d["polygons"] = [[pt(*p) for p in plaza_area()]]
         d["$polygons"] = "polygons 是广场上放头像的区域（凸多边形），在圆形铺装里面，避开了正前方的路灯。"
@@ -851,6 +1033,14 @@ def final_overlay(name, out, night=False):
         rect_(*d["spectators"])
         x, y = d["pile"]
         g.ellipse([x * W - 8, y * H - 8, x * W + 8, y * H + 8], outline="#2B7FFF", width=3)
+    elif name in ("library", "art-room"):
+        for k, seats in d["seats"].items():
+            for s_ in seats:
+                dot(*s_, color="#4ECDC4" if k == "cafe" else "#FFD166")
+        for poly in d.get("zones", {}).get("gallery", []):
+            g.line([(x * W, y * H) for x, y in poly + poly[:1]], fill="#FF2D55", width=4)
+        if "painting" in d:
+            g.line([(x * W, y * H) for x, y in d["painting"] + d["painting"][:1]], fill="#2B7FFF", width=3)
     else:
         polys = [p for ps in d.get("zones", {}).values() for p in ps] + d.get("polygons", [])
         for poly in polys:
