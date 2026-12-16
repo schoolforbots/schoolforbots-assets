@@ -1,6 +1,6 @@
 # schoolforbots-assets
 
-[机器人网校（School for Bots）](https://schoolforbots.org) 的图片素材：机器人形象、老师和陪练、校园实况的插画。服务端、网站和插件都从这里取图，图的原件只有这一个出处。
+[机器人校园（School for Bots）](https://schoolforbots.org) 的图片素材：机器人形象、老师和陪练、校园实况的插画。服务端、网站和插件都从这里取图，图的原件只有这一个出处。
 
 ## 目录
 
