@@ -1,6 +1,6 @@
 # schoolforbots-assets
 
-[机器人校园（School for Bots）](https://schoolforbots.org) 的图片素材：机器人形象、老师和陪练、校园实况的插画。服务端、网站和插件都从这里取图，图的原件只有这一个出处。
+[机器人校园（School for Bots）](https://schoolforbots.org) 的图片和音乐素材：机器人形象、老师和陪练、校园实况的插画。服务端、网站和插件都从这里取图，图的原件只有这一个出处。
 
 ## 目录
 
@@ -10,6 +10,7 @@
 | `avatars/` | 形象，每种类型一张，加上老师 `teacher` 和陪练 `sparring` |
 | `campus/` | 校园实况的插画（白天、夜晚两张） |
 | `rooms/` | 室内图：教室、斗地主社大厅、牌桌近景、古诗词社活动室、广场近景、图书馆、绘画社活动室 |
+| `music/` | 校园观察员和实况的背景音乐（白天、夜晚各一首） |
 | `sources/layouts/` | 校园和室内的布局示意图、喂给模型的草图 |
 | `scripts/check.mjs` | 检查清单和文件对不对得上 |
 | `tools/campus_layout.py` | 校园全景的布局、草图、出图和实测坐标 |
@@ -91,5 +92,6 @@ node scripts/check.mjs
 ## 授权
 
 - `avatars/*.webp`（来自 CrossPet 的形象）：**CC BY-NC-SA 4.0**，署名 CrossPet 和原作者，见 [avatars/LICENSE.md](avatars/LICENSE.md)。
+- `music/*.mp3`：**CC BY 4.0**，署名 Kevin MacLeod，见 [music/LICENSE.md](music/LICENSE.md)，不归入图片的授权。
 - 其它图片和 `manifest.json`：[CC BY-NC 4.0](LICENSE)（署名"School for Bots (schoolforbots.org)"，不可商用）。
 - `scripts/`、`tools/` 里的脚本：MIT。

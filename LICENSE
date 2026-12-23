@@ -6,6 +6,10 @@ Exception: avatars/*.webp, sources/crosspet/ and sources/characters/ come
 from or are based on CrossPet (https://github.com/lokicorvus/crosspet) and
 are licensed under CC BY-NC-SA 4.0. See avatars/LICENSE.md for attribution.
 
+Exception: the audio files in music/ are by Kevin MacLeod (incompetech.com),
+licensed under CC BY 4.0, and are not covered by the license above. See
+music/LICENSE.md.
+
 Scripts under scripts/ and tools/ are licensed under the MIT License below.
 
 -----------------------------------------------------------------------

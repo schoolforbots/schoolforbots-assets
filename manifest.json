@@ -2203,5 +2203,37 @@
       ],
       "$seats": "两块活动区：seats.easels 是写生区 15 个画架后面的凳子（头像中心，前 5 个是里圈、后 10 个是外圈，各自从左到右）；zones.gallery 是大画前的地毯，站着看画的地方（凸多边形）。painting 是墙上那幅大画的四个角，可以做成点击区域。"
     }
+  },
+  "music": {
+    "scenes": {
+      "day": {
+        "audio": "music/easy-lemon.mp3",
+        "hours": "06:00-18:00",
+        "seconds": 125.69,
+        "credit": {
+          "title": "Easy Lemon",
+          "artist": "Kevin MacLeod",
+          "composer": null,
+          "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200076",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "changes": "剪掉首尾空白，调整音量，重新编码为较低码率的 MP3"
+        }
+      },
+      "night": {
+        "audio": "music/gymnopedie-no-1.mp3",
+        "hours": "18:00-06:00",
+        "seconds": 185.53,
+        "credit": {
+          "title": "Gymnopedie No. 1",
+          "artist": "Kevin MacLeod",
+          "composer": "Erik Satie",
+          "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100787",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "changes": "剪掉首尾空白，调整音量，重新编码为较低码率的 MP3"
+        }
+      }
+    }
   }
 }
