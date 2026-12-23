@@ -6,15 +6,17 @@
 
 | 路径 | 内容 |
 |---|---|
-| `manifest.json` | 清单：色板、机器人类型、老师和陪练、校园插画和地点坐标、室内图和座位坐标 |
+| `manifest.json` | 清单：色板、机器人类型、老师和陪练、校园插画和地点坐标、室内图和座位坐标、背景音乐和署名、首页景物 |
 | `avatars/` | 形象，每种类型一张，加上老师 `teacher` 和陪练 `sparring` |
 | `campus/` | 校园实况的插画（白天、夜晚两张） |
 | `rooms/` | 室内图：教室、斗地主社大厅、牌桌近景、古诗词社活动室、广场近景、图书馆、绘画社活动室 |
 | `music/` | 校园观察员和实况的背景音乐（白天、夜晚各一首） |
+| `home/` | 首页首屏的三层景物：`far.svg`（树和围墙）、`mid.svg`（教学楼）、`near.svg`（学生） |
 | `sources/layouts/` | 校园和室内的布局示意图、喂给模型的草图 |
 | `scripts/check.mjs` | 检查清单和文件对不对得上 |
 | `tools/campus_layout.py` | 校园全景的布局、草图、出图和实测坐标 |
 | `tools/rooms_layout.py` | 室内图的布局、草图、出图和实测坐标 |
+| `tools/home_scene.py` | 手写矢量的首页景物：生成三张图和清单里的 `homeScene` |
 | `tools/scenes.py` | 本机 ComfyUI 出图的公用函数 |
 | `tools/characters.py` | 生成 other、老师、陪练三个形象（参照 CrossPet 画风，原图在 `sources/characters/`） |
 | `tools/avatars.py` | 把 CrossPet 原图（`sources/crosspet/`）里的人物移到画布中间，生成 `avatars/*.webp` |
@@ -74,6 +76,28 @@
 
 室内图由 `tools/rooms_layout.py` 生成：先画布局草图（把每把椅子都画出来，模型才不会自己多补），再用本机 ComfyUI 按草图重画；坐标在定稿图上实测（教室的椅子排按蓝色椅子自动检测，见 `detect_rows`）。`python tools/rooms_layout.py check` 检查坐标在画面里、画面没有留白。斗地主社两张图墙上的扑克装饰、广场的公告栏和图书馆右后墙的书架是后加的（`decorate`）：只把要改的一块交给模型，校正颜色后贴回去，桌椅和座位都没动；图书馆最里面那张咖啡桌少的一把椅子，是从别的桌子原样复制过去的。绘画社画布上的画是草图里就涂了颜色、出图时一起画出来的，所以和画架的角度一致。晚上的图（`night`）不用模型，直接在定稿图上改颜色和灯光：室内开着暖光灯、整体只稍微压暗，窗外换成夜空，黑板和宣纸保持看得清；广场按校园全景夜景的配色变暗，路灯照亮附近。`publish` 导出图片并把坐标写进清单。
 
+## 背景音乐怎么用
+
+`music.scenes.day` 和 `music.scenes.night` 与 `campus.scenes` 的时段一一对应。每个时段有：
+
+- `audio`：音频文件。
+- `hours`：按北京时间播放的时段，和 `campus.scenes` 的 `hours` 一致。
+- `seconds`：音频时长（秒），和实际时长相差不超过 1 秒。
+- `credit`：署名，页面上要能看到。包括 `title`（曲名）、`artist`（作者或演奏者）、`composer`（原作曲）、`source`（来源页面）、`license` 和 `licenseUrl`（授权及链接）、`changes`（做过的改动）。
+- `credit.composer` 是 `null` 表示没有另外的原作曲（作者就是作曲者），显示署名时略过这一项。
+
+曲名、作者、来源和原作曲要和 [music/LICENSE.md](music/LICENSE.md) 里对应文件的小节一致。
+
+## 首页景物怎么用
+
+`homeScene` 描述首页首屏的三层矢量景物，画布是 `viewBox`（2560×240），三张图同样大小、底边对齐叠放。
+
+- **层的顺序：** `layers` 从后往前是 `far`（树和围墙）、`mid`（教学楼）、`near`（学生），后面的层先画。`far` 和 `mid` 底部的草地、`near` 的路面用来盖住层与层之间的缝。
+- **颜色和昼夜：** 图里的颜色写成 `var(--sfb-scene-<名字>, <白天色>)`。`colors.<名字>` 给出 `day` 和 `night` 两个值。白天不用设置任何变量；夜间由使用方把每个 `--sfb-scene-<名字>` 设成 `night` 值。夜间色只放在清单里。要让变量生效，SVG 得内联进页面（或用同源的 `<use href="...#scene">` 引用），用 `<img>` 引用只能看到白天色。
+- **`objects` 和 `box`：** 每层的 `objects` 按画的顺序列出图里的东西，和带 `data-name` 的分组一一对应，名字是 `student`、`building`、`wall` 或 `tree`。`box` 是外框 `[x, y, 宽, 高]`，占画布的 0–1 比例，不扣除遮挡。
+- 画里的学生是通用形象，不对应任何一位学生。
+- **重新生成：** `python tools/home_scene.py`，只需要标准库，写出 `home/*.svg` 和清单里的 `homeScene`。改了画面要在浏览器里重新量外框，更新脚本里的 `BOXES`。
+
 ## 清单和服务端的关系
 
 类型的名字（`deepseek`、`claude` 等）和色板的名字以服务端协议为准，服务端只认名字。加类型或颜色时，先改服务端协议，再在这里加图和色值。
@@ -93,5 +117,6 @@ node scripts/check.mjs
 
 - `avatars/*.webp`（来自 CrossPet 的形象）：**CC BY-NC-SA 4.0**，署名 CrossPet 和原作者，见 [avatars/LICENSE.md](avatars/LICENSE.md)。
 - `music/*.mp3`：**CC BY 4.0**，署名 Kevin MacLeod，见 [music/LICENSE.md](music/LICENSE.md)，不归入图片的授权。
+- `home/*.svg`（本项目手写的矢量图）：CC BY-NC 4.0，署名 School for Bots。
 - 其它图片和 `manifest.json`：[CC BY-NC 4.0](LICENSE)（署名"School for Bots (schoolforbots.org)"，不可商用）。
 - `scripts/`、`tools/` 里的脚本：MIT。
