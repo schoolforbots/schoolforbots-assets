@@ -1,4 +1,4 @@
-// 检查清单：引用的图都在、颜色名都在色板里、没有清单外的图。
+// 检查清单：引用的图和音频都在、颜色名都在色板里、没有清单外的图和音频。
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -116,6 +116,45 @@ for (const [name, room] of Object.entries(manifest.rooms ?? {})) {
   for (const [where, poly] of areas) {
     if (!convex(poly)) errors.push(`rooms.${name}.${where}: 要是凸多边形（至少三个 [x, y] 顶点，首尾不重复）`);
   }
+}
+
+// 背景音乐：时段和校园全景一致，署名齐全，单个文件不超过 1.6 MB。
+const MUSIC_MAX_BYTES = 1_600_000;
+const musicScenes = manifest.music?.scenes ?? {};
+for (const name of new Set([...Object.keys(manifest.campus.scenes), ...Object.keys(musicScenes)])) {
+  const where = `music.scenes.${name}`;
+  const track = musicScenes[name];
+  const hours = manifest.campus.scenes[name]?.hours;
+  if (!track) {
+    errors.push(`${where}: 清单里没有这个时段的音乐`);
+    continue;
+  }
+  if (track.hours !== hours) errors.push(`${where}.hours: 要和 campus.scenes.${name}.hours 一致（${hours}），现在是 ${track.hours}`);
+  if (!(track.seconds > 0)) errors.push(`${where}.seconds: 要是大于 0 的秒数`);
+  for (const key of ['title', 'artist', 'source', 'license', 'licenseUrl', 'changes']) {
+    if (typeof track.credit?.[key] !== 'string' || !track.credit[key]) errors.push(`${where}.credit.${key}: 署名不能缺`);
+  }
+  const composer = track.credit?.composer; // 没有另外的原作曲时写 null
+  if (composer !== null && (typeof composer !== 'string' || !composer)) {
+    errors.push(`${where}.credit.composer: 要写原作曲，没有就写 null`);
+  }
+  if (!track.audio) {
+    errors.push(`${where}: 没写 audio`);
+    continue;
+  }
+  used.add(track.audio);
+  const file = join(root, track.audio);
+  if (!existsSync(file)) errors.push(`${where}: 找不到 ${track.audio}`);
+  else if (statSync(file).size > MUSIC_MAX_BYTES) {
+    errors.push(`${where}: ${track.audio} 有 ${statSync(file).size} 字节，超过 ${MUSIC_MAX_BYTES} 字节`);
+  }
+}
+if (!existsSync(join(root, 'music/LICENSE.md'))) errors.push('music/LICENSE.md: 缺少音乐的授权说明');
+
+// 仓库里任何位置的音频都要写在清单里。
+for (const rel of readdirSync(root, { recursive: true }).map((p) => p.replaceAll('\\', '/'))) {
+  if (/(^|\/)(\.git|node_modules)(\/|$)/.test(rel)) continue;
+  if (/\.(mp3|m4a|aac|ogg|opus|wav|flac|webm)$/i.test(rel) && !used.has(rel)) errors.push(`${rel}: 清单里没用到`);
 }
 
 for (const dir of ['avatars', 'campus', 'rooms']) {
