@@ -11,8 +11,10 @@
 | `campus/` | 校园实况的插画（白天、夜晚两张） |
 | `rooms/` | 室内图：教室、斗地主社大厅、牌桌近景、古诗词社活动室、广场近景、图书馆、绘画社活动室 |
 | `music/` | 校园观察员和实况的背景音乐（白天、夜晚各一首） |
+| `home-scene/` | 首页整页的校园视差背景：分层图集、夜灯、主角、静态画面和清单 `home-scene.json` |
 | `sources/layouts/` | 校园和室内的布局示意图、喂给模型的草图 |
 | `scripts/check.mjs` | 检查清单和文件对不对得上 |
+| `tools/home-scene/` | 用代码画首页校园背景，切成 `home-scene/` 里的图和清单 |
 | `tools/campus_layout.py` | 校园全景的布局、草图、出图和实测坐标 |
 | `tools/rooms_layout.py` | 室内图的布局、草图、出图和实测坐标 |
 | `tools/scenes.py` | 本机 ComfyUI 出图的公用函数 |
@@ -74,6 +76,27 @@
 
 室内图由 `tools/rooms_layout.py` 生成：先画布局草图（把每把椅子都画出来，模型才不会自己多补），再用本机 ComfyUI 按草图重画；坐标在定稿图上实测（教室的椅子排按蓝色椅子自动检测，见 `detect_rows`）。`python tools/rooms_layout.py check` 检查坐标在画面里、画面没有留白。斗地主社两张图墙上的扑克装饰、广场的公告栏和图书馆右后墙的书架是后加的（`decorate`）：只把要改的一块交给模型，校正颜色后贴回去，桌椅和座位都没动；图书馆最里面那张咖啡桌少的一把椅子，是从别的桌子原样复制过去的。绘画社画布上的画是草图里就涂了颜色、出图时一起画出来的，所以和画架的角度一致。晚上的图（`night`）不用模型，直接在定稿图上改颜色和灯光：室内开着暖光灯、整体只稍微压暗，窗外换成夜空，黑板和宣纸保持看得清；广场按校园全景夜景的配色变暗，路灯照亮附近。`publish` 导出图片并把坐标写进清单。
 
+## 首页背景怎么用
+
+- 清单是 `home-scene/home-scene.json`（`version` 1），和 `manifest.json` 分开。改颜色只换清单，使用方不改代码；改移动距离（`travel`）或平板左沿（`tablet.left`）要重新生成图。图的路径从仓库根目录算。
+- 坐标一律是定稿像素（电脑 720×450，手机 390×844）。电脑套的画布是 960×540，定稿放在 `approved` 处；画面按画布底边对齐、水平居中。
+- `frame`：窗口宽不超过 `phoneMaxWidth` 用手机套，按 `窗口宽 ÷ phoneBase` 缩放；其余用电脑套，倍数取 `minScale`、`窗口宽 ÷ fullWidth` 进一、`窗口高 ÷ fullHeight` 去尾三者最大，窗口高不到 `shortHeight` 时 `minScale` 换成 `shortMinScale`。
+- 从远到近依次画：天空、云（晚自习是星月）、远山、远处、中景、近景、最前、整体调淡、主角。各层随滚动进度上移 `travel ÷ travelUnit` 个定稿像素。
+- `strips` 是四季图集里的条；天空不出图，按 `sky` 里的颜色和公式画。
+- 晚自习用白天的图换色（`night`），再叠 `lights`：同一层先 `glow`（滤色）后 `core`（直接盖）。画面宽不超过 `edge.maxViewWidth` 时，用 `edge.sheetAt` 处的内容代替那一层灯光在 `edge.rect` 里的部分。
+- 600 到 1023 宽且放大 2 倍时按 `sets.tablet` 摆：各层左沿见 `left`，窗口窄于 `centerBelow` 时居中；主角按网页像素 1:1 画，下沉 `heroDrop`。
+- 没有脚本时用 `static`（夜间春季页顶，不带主角和整体调淡）。
+- 图集里从页顶起就被近处图层完全挡住的像素是空的：图层的移动距离和平板左沿变了，要重新生成，不能只改清单。
+- 每一套（电脑、平板、手机 × 白天、晚自习、没有脚本）合计不超过 297 KB。
+
+重新生成（写出 `home-scene/` 下的全部文件，同样的环境连跑两次结果不变）：
+
+```sh
+python -B tools/home-scene/build.py
+```
+
+需要 Python 3.10、Pillow 12.3.0、NumPy 2.2.6、opencv-python 4.13.0。换版本可能改变图的字节和指纹。
+
 ## 清单和服务端的关系
 
 类型的名字（`deepseek`、`claude` 等）和色板的名字以服务端协议为准，服务端只认名字。加类型或颜色时，先改服务端协议，再在这里加图和色值。
@@ -93,5 +116,5 @@ node scripts/check.mjs
 
 - `avatars/*.webp`（来自 CrossPet 的形象）：**CC BY-NC-SA 4.0**，署名 CrossPet 和原作者，见 [avatars/LICENSE.md](avatars/LICENSE.md)。
 - `music/*.mp3`：**CC BY 4.0**，署名 Kevin MacLeod，见 [music/LICENSE.md](music/LICENSE.md)，不归入图片的授权。
-- 其它图片和 `manifest.json`：[CC BY-NC 4.0](LICENSE)（署名"School for Bots (schoolforbots.org)"，不可商用）。
+- 其它图片、`manifest.json` 和 `home-scene/home-scene.json`：[CC BY-NC 4.0](LICENSE)（署名"School for Bots (schoolforbots.org)"，不可商用）。
 - `scripts/`、`tools/` 里的脚本：MIT。

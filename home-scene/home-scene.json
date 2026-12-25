@@ -1,0 +1,701 @@
+{
+  "version": 1,
+  "license": "CC BY-NC 4.0",
+  "approved": {
+    "day": {
+      "id": "P-A-v5",
+      "sums": "f8664d10f9b8f2cb0240e0afc22d96862cc7bb6e4e341d67e5b264acace74a7f"
+    },
+    "night": {
+      "id": "P-A-N-v1",
+      "sums": "1bb54d85f283c5f0f2d97e7e6d1f1b518dcea5f52016c2fb4e5e1d0e51840663"
+    },
+    "wide": {
+      "id": "P-A-W-v1",
+      "sums": "eb6aa6367100b07ac34ba79853bdaa59a581c954a7bf94248bada425b62c52ae"
+    }
+  },
+  "frame": {
+    "phoneMaxWidth": 599,
+    "tabletMaxWidth": 1023,
+    "phoneBase": 390,
+    "minScale": 2,
+    "fullWidth": 960,
+    "fullHeight": 540,
+    "shortHeight": 480,
+    "shortMinScale": 1
+  },
+  "sets": {
+    "desktop": {
+      "size": [
+        960,
+        540
+      ],
+      "approved": [
+        120,
+        90,
+        720,
+        450
+      ],
+      "travelUnit": 2,
+      "travel": {
+        "mtn": 50,
+        "far": 120,
+        "mid": 205,
+        "near": 430,
+        "fore": 700
+      },
+      "images": {
+        "spring": {
+          "src": "home-scene/desktop-spring.bfa005cb.webp",
+          "bytes": 58598,
+          "sha256": "bfa005cbc7f14212602329619573969ddd0d10836cf4d9e9762065728a4ab6cf"
+        },
+        "summer": {
+          "src": "home-scene/desktop-summer.991d0437.webp",
+          "bytes": 59048,
+          "sha256": "991d0437bf99c4e144ed79e122b177b9f1af591da5bf43ca2099fcfadfc55243"
+        },
+        "autumn": {
+          "src": "home-scene/desktop-autumn.28dd725e.webp",
+          "bytes": 59772,
+          "sha256": "28dd725eb69843756b7b26bab0f0c9b7fe9deacaf32de7ec531d4929d676de48"
+        },
+        "winter": {
+          "src": "home-scene/desktop-winter.031fc0cb.webp",
+          "bytes": 61750,
+          "sha256": "031fc0cba89f26ea96395c68b096c98f66e6bb793c7424b254d1ed8745fdec2f"
+        },
+        "lights": {
+          "src": "home-scene/desktop-lights.4ac7595f.webp",
+          "bytes": 40244,
+          "sha256": "4ac7595fe5e6bbb277a31a884c86a1456c3680ab43a46621ff183217d0b67bbc"
+        },
+        "hero": {
+          "src": "home-scene/hero-large.a4a04e90.webp",
+          "bytes": 844,
+          "sha256": "a4a04e90557c87eb661e91a599180e9d023433410a9c7d91671797634801873f"
+        },
+        "heroNight": {
+          "src": "home-scene/hero-large-night.a1898844.webp",
+          "bytes": 818,
+          "sha256": "a189884442a00b5e8d425e3688b4cd5b8c2f49c3783be1d5973154f8422a9252"
+        },
+        "static": {
+          "src": "home-scene/desktop-static.df4131a7.webp",
+          "bytes": 73946,
+          "sha256": "df4131a71f8beadd1dff1939655d941912a6dacc4028536983c55faa558ade62"
+        }
+      },
+      "strips": [
+        {
+          "layer": "cloud",
+          "sheetY": 0,
+          "height": 130,
+          "y": 118
+        },
+        {
+          "layer": "mtn",
+          "sheetY": 130,
+          "height": 140,
+          "y": 220
+        },
+        {
+          "layer": "far",
+          "sheetY": 270,
+          "height": 275,
+          "y": 182
+        },
+        {
+          "layer": "mid",
+          "sheetY": 545,
+          "height": 383,
+          "y": 230
+        },
+        {
+          "layer": "near",
+          "sheetY": 928,
+          "height": 404,
+          "y": 354
+        },
+        {
+          "layer": "fore",
+          "sheetY": 1332,
+          "height": 255,
+          "y": 639
+        }
+      ],
+      "lights": [
+        {
+          "layer": "sky",
+          "kind": "stars",
+          "sheetY": 0,
+          "height": 261,
+          "y": 3
+        },
+        {
+          "layer": "far",
+          "kind": "glow",
+          "sheetY": 261,
+          "height": 103,
+          "y": 244
+        },
+        {
+          "layer": "far",
+          "kind": "core",
+          "sheetY": 364,
+          "height": 79,
+          "y": 255
+        },
+        {
+          "layer": "mid",
+          "kind": "glow",
+          "sheetY": 443,
+          "height": 207,
+          "y": 249
+        },
+        {
+          "layer": "mid",
+          "kind": "core",
+          "sheetY": 650,
+          "height": 168,
+          "y": 264
+        },
+        {
+          "layer": "near",
+          "kind": "glow",
+          "sheetY": 818,
+          "height": 182,
+          "y": 440
+        },
+        {
+          "layer": "near",
+          "kind": "core",
+          "sheetY": 1000,
+          "height": 132,
+          "y": 460
+        },
+        {
+          "layer": "fore",
+          "kind": "glow",
+          "sheetY": 1132,
+          "height": 110,
+          "y": 666
+        },
+        {
+          "layer": "fore",
+          "kind": "core",
+          "sheetY": 1242,
+          "height": 60,
+          "y": 691
+        }
+      ],
+      "edge": {
+        "layer": "mid",
+        "kind": "glow",
+        "maxViewWidth": 720,
+        "rect": [
+          815,
+          383,
+          25,
+          73
+        ],
+        "sheetAt": [
+          0,
+          1302
+        ]
+      },
+      "sky": {
+        "dayLimit": 315,
+        "nightLimit": 324,
+        "sun": {
+          "center": [
+            619.2,
+            76.5
+          ],
+          "radius": 17.1,
+          "falloff": 40.5,
+          "amount": 0.8
+        },
+        "moonGlow": {
+          "center": [
+            54,
+            99
+          ],
+          "falloff": 33.75,
+          "amount": 0.55
+        }
+      }
+    },
+    "tablet": {
+      "use": "desktop",
+      "onlyAtScale": 2,
+      "left": {
+        "sky": 288,
+        "mtn": 288,
+        "far": 172,
+        "mid": 182,
+        "near": 420,
+        "fore": 210
+      },
+      "centerBelow": 768,
+      "heroDrop": 20,
+      "images": {
+        "hero": {
+          "src": "home-scene/hero-small.522b6375.webp",
+          "bytes": 666,
+          "sha256": "522b6375db395e412aac9ba2675b92b0cfeb25d84b067094ac6f90d6932b6842"
+        },
+        "heroNight": {
+          "src": "home-scene/hero-small-night.7174f146.webp",
+          "bytes": 640,
+          "sha256": "7174f1464000489dd4ed86a2a973054e1b7b1243d9f8ede6c1bdd3bb7c2b72e1"
+        },
+        "static": {
+          "src": "home-scene/tablet-static.8ecb80e6.webp",
+          "bytes": 45950,
+          "sha256": "8ecb80e6835a7641324ad57a98c50bce2f780ab4cc2bc76d1b56797d5f63c5b2"
+        }
+      }
+    },
+    "phone": {
+      "size": [
+        390,
+        844
+      ],
+      "approved": [
+        0,
+        0,
+        390,
+        844
+      ],
+      "travelUnit": 1,
+      "travel": {
+        "mtn": 40,
+        "far": 110,
+        "mid": 200,
+        "near": 420,
+        "fore": 520
+      },
+      "images": {
+        "spring": {
+          "src": "home-scene/phone-spring.1a5413be.webp",
+          "bytes": 38112,
+          "sha256": "1a5413bebfeea9386f080c93fc5ae2ebaad96cac7c5b6b5d0e5f0276d0c0c290"
+        },
+        "summer": {
+          "src": "home-scene/phone-summer.120355f4.webp",
+          "bytes": 37878,
+          "sha256": "120355f4493901632eefb044803facb2fe50a8a8bb360bef1c4020beea3c7853"
+        },
+        "autumn": {
+          "src": "home-scene/phone-autumn.d7c421c1.webp",
+          "bytes": 38730,
+          "sha256": "d7c421c110d26e4b100dd146bf3934af5d892f4824253613803f142945c82a82"
+        },
+        "winter": {
+          "src": "home-scene/phone-winter.d0666da5.webp",
+          "bytes": 40904,
+          "sha256": "d0666da5670b9948f97afc673bef33bba78594be2dcd773bf02d5d0a65a15199"
+        },
+        "lights": {
+          "src": "home-scene/phone-lights.cb8cd58f.webp",
+          "bytes": 35358,
+          "sha256": "cb8cd58ffa5eb3bc5d17fe191daaeb9b74e51a92b4a6982f254321118dea21dd"
+        },
+        "hero": {
+          "src": "home-scene/hero-small.522b6375.webp",
+          "bytes": 666,
+          "sha256": "522b6375db395e412aac9ba2675b92b0cfeb25d84b067094ac6f90d6932b6842"
+        },
+        "heroNight": {
+          "src": "home-scene/hero-small-night.7174f146.webp",
+          "bytes": 640,
+          "sha256": "7174f1464000489dd4ed86a2a973054e1b7b1243d9f8ede6c1bdd3bb7c2b72e1"
+        },
+        "static": {
+          "src": "home-scene/phone-static.ed581d7b.webp",
+          "bytes": 65234,
+          "sha256": "ed581d7bdab8d54393fb18ec3ff34f86993882ce615e5d6e1484f313097d3e6d"
+        }
+      },
+      "strips": [
+        {
+          "layer": "cloud",
+          "sheetY": 0,
+          "height": 231,
+          "y": 60
+        },
+        {
+          "layer": "mtn",
+          "sheetY": 231,
+          "height": 277,
+          "y": 215
+        },
+        {
+          "layer": "far",
+          "sheetY": 508,
+          "height": 382,
+          "y": 255
+        },
+        {
+          "layer": "mid",
+          "sheetY": 890,
+          "height": 491,
+          "y": 427
+        },
+        {
+          "layer": "near",
+          "sheetY": 1381,
+          "height": 440,
+          "y": 662
+        },
+        {
+          "layer": "fore",
+          "sheetY": 1821,
+          "height": 379,
+          "y": 989
+        }
+      ],
+      "lights": [
+        {
+          "layer": "sky",
+          "kind": "stars",
+          "sheetY": 0,
+          "height": 291,
+          "y": 0
+        },
+        {
+          "layer": "far",
+          "kind": "glow",
+          "sheetY": 291,
+          "height": 129,
+          "y": 333
+        },
+        {
+          "layer": "far",
+          "kind": "core",
+          "sheetY": 420,
+          "height": 102,
+          "y": 347
+        },
+        {
+          "layer": "mid",
+          "kind": "glow",
+          "sheetY": 522,
+          "height": 195,
+          "y": 445
+        },
+        {
+          "layer": "mid",
+          "kind": "core",
+          "sheetY": 717,
+          "height": 158,
+          "y": 459
+        },
+        {
+          "layer": "near",
+          "kind": "glow",
+          "sheetY": 875,
+          "height": 177,
+          "y": 748
+        },
+        {
+          "layer": "near",
+          "kind": "core",
+          "sheetY": 1052,
+          "height": 129,
+          "y": 767
+        },
+        {
+          "layer": "fore",
+          "kind": "glow",
+          "sheetY": 1181,
+          "height": 82,
+          "y": 1037
+        },
+        {
+          "layer": "fore",
+          "kind": "core",
+          "sheetY": 1263,
+          "height": 17,
+          "y": 1056
+        }
+      ],
+      "sky": {
+        "dayLimit": 590.8,
+        "nightLimit": 607.68,
+        "sun": {
+          "center": [
+            335.4,
+            143.48
+          ],
+          "radius": 32.072,
+          "falloff": 75.96,
+          "amount": 0.8
+        },
+        "moonGlow": {
+          "center": [
+            46.8,
+            113.94
+          ],
+          "falloff": 63.3,
+          "amount": 0.55
+        }
+      }
+    }
+  },
+  "sky": {
+    "dither": [
+      [
+        0,
+        8,
+        2,
+        10
+      ],
+      [
+        12,
+        4,
+        14,
+        6
+      ],
+      [
+        3,
+        11,
+        1,
+        9
+      ],
+      [
+        15,
+        7,
+        13,
+        5
+      ]
+    ],
+    "dayStep": 4,
+    "nightStep": 3,
+    "glowRadius": 40,
+    "seasons": {
+      "spring": {
+        "day": [
+          [
+            191,
+            227,
+            238
+          ],
+          [
+            253,
+            243,
+            223
+          ]
+        ],
+        "night": [
+          [
+            17,
+            27,
+            60
+          ],
+          [
+            58,
+            80,
+            118
+          ]
+        ],
+        "sunlight": [
+          255,
+          250,
+          214
+        ]
+      },
+      "summer": {
+        "day": [
+          [
+            169,
+            220,
+            240
+          ],
+          [
+            238,
+            248,
+            230
+          ]
+        ],
+        "night": [
+          [
+            12,
+            28,
+            62
+          ],
+          [
+            44,
+            82,
+            122
+          ]
+        ],
+        "sunlight": [
+          255,
+          250,
+          214
+        ]
+      },
+      "autumn": {
+        "day": [
+          [
+            207,
+            228,
+            228
+          ],
+          [
+            255,
+            240,
+            204
+          ]
+        ],
+        "night": [
+          [
+            24,
+            24,
+            56
+          ],
+          [
+            78,
+            74,
+            106
+          ]
+        ],
+        "sunlight": [
+          255,
+          250,
+          214
+        ]
+      },
+      "winter": {
+        "day": [
+          [
+            195,
+            218,
+            240
+          ],
+          [
+            244,
+            247,
+            250
+          ]
+        ],
+        "night": [
+          [
+            30,
+            44,
+            82
+          ],
+          [
+            90,
+            114,
+            154
+          ]
+        ],
+        "sunlight": [
+          255,
+          254,
+          240
+        ]
+      }
+    },
+    "moonlight": [
+      150,
+      180,
+      232
+    ]
+  },
+  "night": {
+    "gamma": 1.45,
+    "selfMultiply": 0.55,
+    "gain": 1.018,
+    "offset": -0.008,
+    "seasons": {
+      "spring": {
+        "scale": [
+          0.23,
+          0.32,
+          0.44
+        ],
+        "add": [
+          11,
+          16,
+          33
+        ]
+      },
+      "summer": {
+        "scale": [
+          0.15,
+          0.31,
+          0.45
+        ],
+        "add": [
+          7,
+          15,
+          34
+        ]
+      },
+      "autumn": {
+        "scale": [
+          0.32,
+          0.29,
+          0.27
+        ],
+        "add": [
+          11,
+          13,
+          28
+        ]
+      },
+      "winter": {
+        "scale": [
+          0.36,
+          0.44,
+          0.58
+        ],
+        "add": [
+          10,
+          17,
+          36
+        ]
+      }
+    },
+    "haze": {
+      "mtn": 0.5,
+      "far": 0.22,
+      "mid": 0.09,
+      "near": 0,
+      "fore": 0
+    },
+    "hero": {
+      "scale": [
+        0.19,
+        0.28,
+        0.4
+      ],
+      "add": [
+        8,
+        13,
+        28
+      ]
+    }
+  },
+  "veil": {
+    "day": [
+      255,
+      253,
+      242
+    ],
+    "night": [
+      14,
+      20,
+      18
+    ],
+    "opacity": 0.24,
+    "fadeFromWidth": 1024,
+    "solidHalfWidth": 440,
+    "clearHalfWidth": 630
+  }
+}

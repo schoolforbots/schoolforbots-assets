@@ -1,4 +1,6 @@
 // 检查清单：引用的图和音频都在、颜色名都在色板里、没有清单外的图和音频。
+// home-scene/（首页校园背景）另有自己的清单，一起检查。
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -162,6 +164,214 @@ for (const dir of ['avatars', 'campus', 'rooms']) {
     const rel = `${dir}/${file}`;
     if (!used.has(rel) && !file.startsWith('.') && !file.endsWith('.md')) errors.push(`${rel}: 清单里没用到`);
   }
+}
+
+// ---- 首页校园背景：home-scene/home-scene.json ----
+// 每一套（电脑、平板、手机 × 白天、晚自习、没有脚本）合计的上限。
+const HOME_SET_MAX_BYTES = 297 * 1024;
+const HOME_SUMS = {
+  day: ['P-A-v5', 'f8664d10f9b8f2cb0240e0afc22d96862cc7bb6e4e341d67e5b264acace74a7f'],
+  night: ['P-A-N-v1', '1bb54d85f283c5f0f2d97e7e6d1f1b518dcea5f52016c2fb4e5e1d0e51840663'],
+  wide: ['P-A-W-v1', 'eb6aa6367100b07ac34ba79853bdaa59a581c954a7bf94248bada425b62c52ae'],
+};
+const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+const LAYERS = ['mtn', 'far', 'mid', 'near', 'fore'];
+
+// 字段的类型写成样子：'int'、'num'、'str'；[样子] 是任意长的列表；tuple(...) 是定长列表。
+const tuple = (...items) => ({ tuple: items });
+const pair = tuple('num', 'num');
+const rgb = tuple('int', 'int', 'int');
+const image_ = { src: 'str', bytes: 'int', sha256: 'str' };
+const images = (...names) => Object.fromEntries(names.map((n) => [n, image_]));
+const layers = (value, names = LAYERS) => Object.fromEntries(names.map((n) => [n, value]));
+const tone = { scale: tuple('num', 'num', 'num'), add: rgb };
+const ditherRow = tuple('int', 'int', 'int', 'int');
+const veil = { day: rgb, night: rgb, opacity: 'num', fadeFromWidth: 'int', solidHalfWidth: 'int', clearHalfWidth: 'int' };
+const fullSet = {
+  size: tuple('int', 'int'),
+  approved: tuple('int', 'int', 'int', 'int'),
+  travelUnit: 'int',
+  travel: layers('int'),
+  images: images(...SEASONS, 'lights', 'hero', 'heroNight', 'static'),
+  strips: [{ layer: 'str', sheetY: 'int', height: 'int', y: 'int' }],
+  lights: [{ layer: 'str', kind: 'str', sheetY: 'int', height: 'int', y: 'int' }],
+  sky: {
+    dayLimit: 'num',
+    nightLimit: 'num',
+    sun: { center: pair, radius: 'num', falloff: 'num', amount: 'num' },
+    moonGlow: { center: pair, falloff: 'num', amount: 'num' },
+  },
+};
+const HOME_SHAPE = {
+  version: 'int',
+  license: 'str',
+  approved: Object.fromEntries(Object.keys(HOME_SUMS).map((n) => [n, { id: 'str', sums: 'str' }])),
+  frame: layers('int', ['phoneMaxWidth', 'tabletMaxWidth', 'phoneBase', 'minScale', 'fullWidth', 'fullHeight', 'shortHeight', 'shortMinScale']),
+  sets: {
+    desktop: { ...fullSet, edge: { layer: 'str', kind: 'str', maxViewWidth: 'int', rect: tuple('int', 'int', 'int', 'int'), sheetAt: tuple('int', 'int') } },
+    tablet: {
+      use: 'str',
+      onlyAtScale: 'int',
+      left: layers('int', ['sky', ...LAYERS]),
+      centerBelow: 'int',
+      heroDrop: 'int',
+      images: images('hero', 'heroNight', 'static'),
+    },
+    phone: fullSet,
+  },
+  sky: {
+    dither: tuple(ditherRow, ditherRow, ditherRow, ditherRow),
+    dayStep: 'int',
+    nightStep: 'int',
+    glowRadius: 'num',
+    seasons: layers({ day: tuple(rgb, rgb), night: tuple(rgb, rgb), sunlight: rgb }, SEASONS),
+    moonlight: rgb,
+  },
+  night: {
+    gamma: 'num',
+    selfMultiply: 'num',
+    gain: 'num',
+    offset: 'num',
+    seasons: layers(tone, SEASONS),
+    haze: layers('num'),
+    hero: tone,
+  },
+  veil,
+};
+
+function shape(where, value, want) {
+  const wrong = () => errors.push(`${where}: 类型不对或缺了`);
+  if (want === 'str') return typeof value === 'string' && value ? undefined : wrong();
+  if (want === 'num') return Number.isFinite(value) ? undefined : wrong();
+  if (want === 'int') return Number.isInteger(value) ? undefined : wrong();
+  if (Array.isArray(want) || want.tuple) {
+    if (!Array.isArray(value) || value.length === 0 || (want.tuple && value.length !== want.tuple.length)) return wrong();
+    return value.forEach((v, i) => shape(`${where}[${i}]`, v, want.tuple ? want.tuple[i] : want[0]));
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return wrong();
+  for (const [key, inner] of Object.entries(want)) shape(`${where}.${key}`, value[key], inner);
+  for (const key of Object.keys(value)) {
+    if (!Object.hasOwn(want, key)) errors.push(`${where}.${key}: 契约里没有这个字段`);
+  }
+}
+
+// 无损 WebP：RIFF 容器里第一块就是 VP8L；宽高各占 14 位。
+function losslessSize(data) {
+  if (data.length < 25 || data.toString('latin1', 0, 4) !== 'RIFF' || data.toString('latin1', 8, 16) !== 'WEBPVP8L') return null;
+  if (data.readUInt32LE(4) + 8 !== data.length || data[20] !== 0x2f) return null;
+  const bits = data.readUInt32LE(21);
+  return [(bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1];
+}
+
+// 条落在图里（起始行、行数都在范围内），条与条不重叠。
+function stacked(where, list, total) {
+  let end = 0;
+  for (const s of [...list].sort((a, b) => a.sheetY - b.sheetY)) {
+    if (s.height <= 0 || s.sheetY < 0 || s.y < 0) errors.push(`${where}: ${s.layer} 的行号或行数不对`);
+    if (s.sheetY < end) errors.push(`${where}: ${s.layer} 和别的条重叠`);
+    end = s.sheetY + s.height;
+    if (end > total) errors.push(`${where}: ${s.layer} 超出了图（${end} > ${total}）`);
+  }
+}
+
+function checkHomeScene() {
+  const dir = join(root, 'home-scene');
+  const scene = JSON.parse(readFileSync(join(dir, 'home-scene.json'), 'utf8'));
+  const before = errors.length;
+  shape('home-scene', scene, HOME_SHAPE);
+  if (errors.length > before) return; // 字段不齐就没法往下查
+
+  if (scene.version !== 1) errors.push(`home-scene.version: 要是 1，现在是 ${scene.version}`);
+  for (const [name, [id, sums]] of Object.entries(HOME_SUMS)) {
+    if (scene.approved[name].id !== id || scene.approved[name].sums !== sums) errors.push(`home-scene.approved.${name}: 和定稿不一致`);
+  }
+
+  const { desktop, tablet, phone } = scene.sets;
+  const files = new Map(); // src → 实际字节数和宽高
+  function file(where, entry, name, width, height) {
+    const match = entry.src.match(/^home-scene\/([a-z-]+)\.([0-9a-f]{8})\.webp$/);
+    if (!match || match[1] !== name) return errors.push(`${where}.src: 要是 home-scene/${name}.指纹.webp，现在是 ${entry.src}`);
+    const path = join(root, entry.src);
+    if (!existsSync(path)) return errors.push(`${where}: 找不到 ${entry.src}`);
+    const data = readFileSync(path);
+    const sha = createHash('sha256').update(data).digest('hex');
+    if (entry.bytes !== data.length) errors.push(`${where}.bytes: 清单写 ${entry.bytes}，实际 ${data.length}`);
+    if (entry.sha256 !== sha) errors.push(`${where}.sha256: 和文件对不上`);
+    if (match[2] !== sha.slice(0, 8)) errors.push(`${where}.src: 文件名里的指纹和文件对不上`);
+    const size = losslessSize(data);
+    if (!size) errors.push(`${where}: ${entry.src} 不是无损 WebP`);
+    else if (size[0] !== width || size[1] !== height) {
+      errors.push(`${where}: ${entry.src} 是 ${size.join('×')}，应该是 ${width}×${height}`);
+    }
+    files.set(entry.src, data.length);
+  }
+
+  const rows = (list) => list.reduce((sum, s) => sum + s.height, 0);
+  for (const [name, set, width, height, hero] of [
+    ['desktop', desktop, 960, 540, ['hero-large', 98, 128]],
+    ['phone', phone, 390, 844, ['hero-small', 66, 104]],
+  ]) {
+    const where = `home-scene.sets.${name}`;
+    if (set.size[0] !== width || set.size[1] !== height) errors.push(`${where}.size: 要是 ${width}×${height}`);
+    if (set.strips.map((s) => s.layer).join() !== ['cloud', ...LAYERS].join()) errors.push(`${where}.strips: 要按 cloud、${LAYERS.join('、')} 的顺序各一条`);
+    for (const s of set.lights) {
+      if (!['sky', ...LAYERS].includes(s.layer) || !['stars', 'glow', 'core'].includes(s.kind)) errors.push(`${where}.lights: 不认识 ${s.layer} ${s.kind}`);
+    }
+    const sheet = rows(set.strips);
+    stacked(`${where}.strips`, set.strips, sheet);
+    // 每一条都要能进画面：图层滚动时往上移，画面下沿以下、移动距离以内的行也算。
+    for (const s of [...set.strips, ...set.lights]) {
+      const reach = height + (set.travel[s.layer] ?? 0) / set.travelUnit;
+      if (s.y >= reach) errors.push(`${where}: ${s.layer} 从第 ${s.y} 行起，滚到底也进不了画面`);
+    }
+    for (const s of SEASONS) file(`${where}.images.${s}`, set.images[s], `${name}-${s}`, width, sheet);
+
+    // 电脑的灯光图最后多一块 edge。
+    const { edge } = set;
+    const lit = rows(set.lights) + (edge ? edge.rect[3] : 0);
+    stacked(`${where}.lights`, set.lights, lit);
+    file(`${where}.images.lights`, set.images.lights, `${name}-lights`, width, lit);
+    if (edge) {
+      const [x, y, w, h] = edge.rect;
+      const [sx, sy] = edge.sheetAt;
+      const target = set.lights.find((s) => s.layer === edge.layer && s.kind === edge.kind);
+      if (!target || x < 0 || y < target.y || w <= 0 || h <= 0 || x + w > width || y + h > target.y + target.height) {
+        errors.push(`${where}.edge.rect: 要落在同层同类的灯光条里`);
+      }
+      if (sx < 0 || sy < 0 || sx + w > width || sy + h > lit || set.lights.some((s) => sy < s.sheetY + s.height && sy + h > s.sheetY)) {
+        errors.push(`${where}.edge.sheetAt: 要落在灯光图里，且不和灯光条重叠`);
+      }
+    }
+    file(`${where}.images.hero`, set.images.hero, hero[0], hero[1], hero[2]);
+    file(`${where}.images.heroNight`, set.images.heroNight, `${hero[0]}-night`, hero[1], hero[2]);
+    file(`${where}.images.static`, set.images.static, `${name}-static`, width, height);
+  }
+  if (tablet.use !== 'desktop') errors.push('home-scene.sets.tablet.use: 要是 desktop');
+  file('home-scene.sets.tablet.images.hero', tablet.images.hero, 'hero-small', 66, 104);
+  file('home-scene.sets.tablet.images.heroNight', tablet.images.heroNight, 'hero-small-night', 66, 104);
+  file('home-scene.sets.tablet.images.static', tablet.images.static, 'tablet-static', 512, 540);
+
+  for (const name of readdirSync(dir, { recursive: true }).map((p) => p.replaceAll('\\', '/'))) {
+    if (name !== 'home-scene.json' && !files.has(`home-scene/${name}`)) errors.push(`home-scene/${name}: 清单里没用到`);
+  }
+
+  for (const [name, set, own] of [['desktop', desktop, desktop], ['tablet', desktop, tablet], ['phone', phone, phone]]) {
+    const total = (...list) => list.reduce((sum, e) => sum + (files.get(e.src) ?? 0), 0);
+    const seasons = SEASONS.map((s) => set.images[s]);
+    for (const [theme, bytes] of [
+      ['白天', total(...seasons, own.images.hero)],
+      ['晚自习', total(...seasons, set.images.lights, own.images.heroNight)],
+      ['没有脚本', total(own.images.static, own.images.heroNight)],
+    ]) {
+      if (bytes > HOME_SET_MAX_BYTES) errors.push(`home-scene ${name} ${theme}: 合计 ${bytes} 字节，超过 ${HOME_SET_MAX_BYTES} 字节`);
+    }
+  }
+}
+
+try {
+  checkHomeScene();
+} catch (error) {
+  errors.push(`home-scene: 读不了（${error.message}）`);
 }
 
 if (errors.length) {
