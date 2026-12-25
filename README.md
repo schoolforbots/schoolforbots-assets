@@ -78,7 +78,7 @@
 
 ## 首页背景怎么用
 
-- 清单是 `home-scene/home-scene.json`（`version` 1），和 `manifest.json` 分开。改颜色、改位置只换清单，使用方不改代码。图的路径从仓库根目录算。
+- 清单是 `home-scene/home-scene.json`（`version` 1），和 `manifest.json` 分开。改颜色只换清单，使用方不改代码；改移动距离（`travel`）或平板左沿（`tablet.left`）要重新生成图。图的路径从仓库根目录算。
 - 坐标一律是定稿像素（电脑 720×450，手机 390×844）。电脑套的画布是 960×540，定稿放在 `approved` 处；画面按画布底边对齐、水平居中。
 - `frame`：窗口宽不超过 `phoneMaxWidth` 用手机套，按 `窗口宽 ÷ phoneBase` 缩放；其余用电脑套，倍数取 `minScale`、`窗口宽 ÷ fullWidth` 进一、`窗口高 ÷ fullHeight` 去尾三者最大，窗口高不到 `shortHeight` 时 `minScale` 换成 `shortMinScale`。
 - 从远到近依次画：天空、云（晚自习是星月）、远山、远处、中景、近景、最前、整体调淡、主角。各层随滚动进度上移 `travel ÷ travelUnit` 个定稿像素。

@@ -185,6 +185,7 @@ const image_ = { src: 'str', bytes: 'int', sha256: 'str' };
 const images = (...names) => Object.fromEntries(names.map((n) => [n, image_]));
 const layers = (value, names = LAYERS) => Object.fromEntries(names.map((n) => [n, value]));
 const tone = { scale: tuple('num', 'num', 'num'), add: rgb };
+const ditherRow = tuple('int', 'int', 'int', 'int');
 const veil = { day: rgb, night: rgb, opacity: 'num', fadeFromWidth: 'int', solidHalfWidth: 'int', clearHalfWidth: 'int' };
 const fullSet = {
   size: tuple('int', 'int'),
@@ -219,7 +220,7 @@ const HOME_SHAPE = {
     phone: fullSet,
   },
   sky: {
-    dither: [tuple('int', 'int', 'int', 'int')],
+    dither: tuple(ditherRow, ditherRow, ditherRow, ditherRow),
     dayStep: 'int',
     nightStep: 'int',
     glowRadius: 'num',
@@ -318,6 +319,11 @@ function checkHomeScene() {
     }
     const sheet = rows(set.strips);
     stacked(`${where}.strips`, set.strips, sheet);
+    // 每一条都要能进画面：图层滚动时往上移，画面下沿以下、移动距离以内的行也算。
+    for (const s of [...set.strips, ...set.lights]) {
+      const reach = height + (set.travel[s.layer] ?? 0) / set.travelUnit;
+      if (s.y >= reach) errors.push(`${where}: ${s.layer} 从第 ${s.y} 行起，滚到底也进不了画面`);
+    }
     for (const s of SEASONS) file(`${where}.images.${s}`, set.images[s], `${name}-${s}`, width, sheet);
 
     // 电脑的灯光图最后多一块 edge。
